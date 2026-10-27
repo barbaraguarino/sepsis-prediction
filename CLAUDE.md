@@ -37,7 +37,19 @@ Já existem `notebooks/estudo.ipynb` (com as 9 partes, ainda sem código), `src/
 
 ## Comandos
 
-Ainda não há código-fonte, `requirements.txt`, build, lint nem testes (só `sample.ipynb`). **Não invente comandos.** Quando esses itens forem adicionados, atualize esta seção: criação do venv, `pip install -r requirements.txt`, como rodar o notebook e as consultas de `sql/`.
+Criar o ambiente virtual e instalar as bibliotecas (Python 3.14; o `.venv` fica na raiz e é ignorado pelo Git):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv/bin/python` (Settings > Python Interpreter) e abra `notebooks/estudo.ipynb`, selecionando esse mesmo interpretador como kernel. Antes de qualquer entrega, reinicie o kernel e execute todas as células em ordem.
+
+`requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entram na etapa 5.7 e `shap` na 5.12: ao instalá-los, refaça o `pip freeze > requirements.txt`.
+
+Ainda não há lint, testes nem consultas em `sql/`. **Não invente comandos.** Quando esses itens forem adicionados, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
