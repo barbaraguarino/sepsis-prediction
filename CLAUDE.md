@@ -12,7 +12,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `requirements.txt`: versões fixadas das bibliotecas.
 
-Hoje existe só `sample.ipynb` (modelo do IDE, pode ser substituído).
+Já existem `notebooks/estudo.ipynb` (com as 9 partes, ainda sem código), `src/` e `sql/` (vazias, com `.gitkeep`); `data/` é criada localmente e ignorada pelo Git.
 
 ## Regras que não podem ser quebradas
 
