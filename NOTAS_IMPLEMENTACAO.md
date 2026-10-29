@@ -45,3 +45,11 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Cortes copiados do `pivoted_sofa`.** Cada sistema virou uma função SQL (`sepsis.sofa_*`) com os mesmos `CASE`, na mesma ordem, para poder ser testada sem dados de pacientes. O teste `tests/sofa_score_cases.sql` confere 56 casos inventados nos limites de cada corte; todos passaram.
 - **Primeiro teste em `tests/`.** É uma consulta SQL rodada pelo notebook, sem biblioteca nova. Os testes automatizados das regras críticas previstos na §13 (uma linha por paciente, nenhum paciente em treino e teste, nenhuma entrada depois da predição, nenhuma nota fora da janela) ainda faltam; a ferramenta (por exemplo, pytest) é decisão pendente.
 - **Horas com SOFA 0.** 45,0% das horas da grade têm SOFA total 0; mediana 1 e percentil 95 de 8. A proporção de horas com medida vai de 25% (respiratório, fígado) a 66% (rim), o que reforça a ameaça C2 da §15.
+
+## 29/10/2026: subida do SOFA, rótulo e critério 5 (tarefas 5.4 e 5.5)
+
+- **"Menor valor da janela" lido como "menor valor até aquela hora".** Cada hora é comparada com o menor SOFA das horas anteriores da mesma janela de avaliação (§10, passo 3). A leitura literal, o menor valor da janela inteira seguido de um valor posterior, perderia a subida que acontece antes do ponto mais baixo. Decisão da autora em 29/10/2026 (abordagem A).
+- **Primeira hora da janela.** Não tem hora anterior para comparar; um valor alto nela é medida da janela e conta como disfunção preexistente, não como subida.
+- **"Valor registrado depois da janela de observação" aplicado à hora.** Para o rótulo, a hora com a subida precisa começar em $t_0 + 48$ h ou depois ($hr \ge 48$). O SOFA dessa hora usa o pior valor das 24 h anteriores e pode carregar medidas de antes de $t_0 + 48$ h. A versão exata exigiria um segundo SOFA só com medidas posteriores à janela. Decisão da autora em 29/10/2026 (opção 2A).
+- **Teste.** `tests/sofa_rise_cases.sql` confere 13 sequências de SOFA inventadas; todas passaram.
+- **Contagens.** Coorte com os critérios 1 a 4: 29.773 pacientes; o critério 5 exclui 9.933 (33,4%), dos quais 2.781 também teriam HOS; coorte final: 19.840 pacientes, 1.772 com HOS (8,93%). Intervalo entre $t_0 + 48$ h e o início da HOS: mediana de 55,8 h (quartis 21,3 h e 118,0 h). Os números vão para a Operação do Estudo.
