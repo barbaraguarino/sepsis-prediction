@@ -25,3 +25,9 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **`ENDDATE` anterior a `STARTDATE`.** 1.723 das 207.154 prescrições de antibiótico (tipos principal e aditivo) têm data de fim antes da de início. Ficam em uso só no dia do início, como as prescrições sem `ENDDATE` (§13). Decisão da autora em 29/10/2026.
 - **Limites das janelas de pareamento.** "Em até 24 h" e "em até 72 h" incluem o limite (≤). Antibiótico e cultura no mesmo horário contam como "antibiótico primeiro".
 - **Episódio por início.** Pares diferentes com o mesmo $t^{inf}$ formam um único episódio; ele é "considerado" quando ao menos um desses pares cumpre a condição do passo 2 da §10.
+
+## 29/10/2026: SOFA horário, grade de horas (tarefa 5.5)
+
+- **Grade só nas janelas de avaliação.** A §13 fala em SOFA horário "ao longo de toda a internação"; a grade cobre só as horas que alguma janela de avaliação usa (de $t^{inf} - 48$ h a $t^{inf} + 24$ h). O rótulo usa só essas horas, então o resultado é o mesmo, com cerca de 1,9 milhão de horas em vez da internação inteira. Decisão da autora em 29/10/2026.
+- **Horas ancoradas na admissão.** A hora `hr` vai de $t_0 + hr$ a $t_0 + hr + 1$ h, com $t_0$ = `ADMITTIME` (o `pivoted_sofa` ancora na entrada da UTI). Uma hora pertence à janela quando o seu fim cai dentro dela, limites incluídos. Horas que começam depois da alta ou do óbito não entram.
+- **Horas fora da UTI.** 53,9% das horas da grade caem fora de uma permanência na UTI. Nessas horas o MIMIC-III quase não tem sinais vitais, Glasgow, débito urinário nem vasopressores, e o SOFA depende dos exames de laboratório. A ameaça já está na §15 (C2: componente sem medida recebe 0, sobretudo antes da UTI); o valor de 53,9% vai para a Operação do Estudo.
