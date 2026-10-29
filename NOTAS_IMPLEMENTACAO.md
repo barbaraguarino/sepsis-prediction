@@ -18,3 +18,10 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Combinações em dose fixa** (amoxicilina-clavulanato, ampicilina-sulbactam, piperacilina-tazobactam, sulfametoxazol-trimetoprima, ticarcilina-clavulanato) contam como um agente próprio na regra do antibiótico novo, separado de cada componente. A §13 define "mesmo agente" como o mesmo princípio ativo e não trata de combinações.
 - **Via retal (`PR`) excluída.** A §13 define a via enteral como "pela boca ou por sonda"; a via retal não está nessa definição. Marcada como dúvida no CSV.
 - **Nomes que indicam uso local** (por exemplo, "Vancomycin Antibiotic Lock", "Vancomycin Enema", "Amikacin Inhalation") não são excluídos pelo nome: a §13 faz a seleção pela via (`ROUTE`), e o nome só define o agente.
+
+## 29/10/2026: episódios de infecção suspeita (tarefa 5.5)
+
+- **"Em uso" por qualquer via.** Na regra do antibiótico novo, uma prescrição anterior do mesmo princípio ativo conta como "em uso" mesmo por via excluída (por exemplo, inalatória), pela leitura literal da §13 ("independentemente da via"). Decisão da autora em 29/10/2026; é a leitura mais conservadora (menos antibióticos novos).
+- **`ENDDATE` anterior a `STARTDATE`.** 1.723 das 207.154 prescrições de antibiótico (tipos principal e aditivo) têm data de fim antes da de início. Ficam em uso só no dia do início, como as prescrições sem `ENDDATE` (§13). Decisão da autora em 29/10/2026.
+- **Limites das janelas de pareamento.** "Em até 24 h" e "em até 72 h" incluem o limite (≤). Antibiótico e cultura no mesmo horário contam como "antibiótico primeiro".
+- **Episódio por início.** Pares diferentes com o mesmo $t^{inf}$ formam um único episódio; ele é "considerado" quando ao menos um desses pares cumpre a condição do passo 2 da §10.
