@@ -11,3 +11,10 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 ## 29/10/2026: conceitos do mimic-code (tarefa 5.3)
 
 - **Sem arquivo `.env`.** A §16 do Planejamento prevê as credenciais do banco num `.env`. O PostgreSQL local autentica pelo usuário do sistema operacional (conexão por socket), então não há credencial a guardar. `src/db.py` aceita outro banco pela variável de ambiente `MIMIC_DB_URL`; se um dia houver senha, ela vai nessa variável (ou num `.env`), nunca no código.
+
+## 29/10/2026: catálogos do rótulo (tarefa 5.5)
+
+- **Tipo de prescrição.** A tabela `abx_prescriptions_list` do mimic-code guarda só os nomes dos medicamentos. O filtro de tipo de prescrição usado na montagem dela (`drug_type` principal ou aditivo) é aplicado de novo nas consultas do rótulo, porque ligar as prescrições só pelo nome traria de volta os outros tipos. As vias ocular, otológica e tópica, que o script também exclui, já ficam de fora pela lista de vias.
+- **Combinações em dose fixa** (amoxicilina-clavulanato, ampicilina-sulbactam, piperacilina-tazobactam, sulfametoxazol-trimetoprima, ticarcilina-clavulanato) contam como um agente próprio na regra do antibiótico novo, separado de cada componente. A §13 define "mesmo agente" como o mesmo princípio ativo e não trata de combinações.
+- **Via retal (`PR`) excluída.** A §13 define a via enteral como "pela boca ou por sonda"; a via retal não está nessa definição. Marcada como dúvida no CSV.
+- **Nomes que indicam uso local** (por exemplo, "Vancomycin Antibiotic Lock", "Vancomycin Enema", "Amikacin Inhalation") não são excluídos pelo nome: a §13 faz a seleção pela via (`ROUTE`), e o nome só define o agente.
