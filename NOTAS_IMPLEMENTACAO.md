@@ -39,3 +39,9 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Ventilação mecânica.** O horário da gasometria é comparado aos intervalos de ventilação de todas as passagens pela UTI da internação, não só da passagem em que a gasometria foi registrada.
 - **Desempenho.** A primeira versão passou de 22 min por falta de índice nas tabelas temporárias; com índices, a consulta leva cerca de 40 s, com o mesmo resultado.
 - **Cobertura.** Proporção de horas da grade com pelo menos um registro: plaquetas 65%, creatinina 65%, PAM 49%, Glasgow 48%, débito urinário de 24 h 31%, bilirrubina 26%, PaO₂/FiO₂ com ventilação 22% e sem ventilação 6%, norepinefrina 6%.
+
+## 29/10/2026: SOFA horário, pontuação (tarefa 5.5)
+
+- **Cortes copiados do `pivoted_sofa`.** Cada sistema virou uma função SQL (`sepsis.sofa_*`) com os mesmos `CASE`, na mesma ordem, para poder ser testada sem dados de pacientes. O teste `tests/sofa_score_cases.sql` confere 56 casos inventados nos limites de cada corte; todos passaram.
+- **Primeiro teste em `tests/`.** É uma consulta SQL rodada pelo notebook, sem biblioteca nova. Os testes automatizados das regras críticas previstos na §13 (uma linha por paciente, nenhum paciente em treino e teste, nenhuma entrada depois da predição, nenhuma nota fora da janela) ainda faltam; a ferramenta (por exemplo, pytest) é decisão pendente.
+- **Horas com SOFA 0.** 45,0% das horas da grade têm SOFA total 0; mediana 1 e percentil 95 de 8. A proporção de horas com medida vai de 25% (respiratório, fígado) a 66% (rim), o que reforça a ameaça C2 da §15.
