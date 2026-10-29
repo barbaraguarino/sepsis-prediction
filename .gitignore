@@ -35,3 +35,6 @@ ehthumbs.db
 Thumbs.db
 ### Claude Code (configuração local) ###
 .claude/settings.local.json
+
+### Scripts do mimic-code (não são copiados para o repositório; o commit fica no README) ###
+sql/mimic-code/
