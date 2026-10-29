@@ -12,7 +12,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `requirements.txt`: versões fixadas das bibliotecas.
 
-Já existem `notebooks/estudo.ipynb` (com as 9 partes, ainda sem código), `src/` e `sql/` (vazias, com `.gitkeep`); `data/` é criada localmente e ignorada pelo Git.
+Já existem `notebooks/estudo.ipynb` (as 9 partes; com código nas seções 2 a 4: configuração, conferência do `mimiciii_derived` e coorte), `src/db.py` (conexão com o banco), `sql/cohort.sql` (critérios 1 a 4 da coorte) e `NOTAS_IMPLEMENTACAO.md` (divergências e detalhes entre o plano e o código). `data/` é criada localmente e ignorada pelo Git. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, também ignorada; o commit usado está no `README.md`.
 
 ## Regras que não podem ser quebradas
 
@@ -49,7 +49,9 @@ Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv
 
 `requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entram na etapa 5.7 e `shap` na 5.12: ao instalá-los, refaça o `pip freeze > requirements.txt`.
 
-Ainda não há lint, testes nem consultas em `sql/`. **Não invente comandos.** Quando esses itens forem adicionados, atualize esta seção.
+Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
+
+Ainda não há lint nem testes. **Não invente comandos.** Quando esses itens forem adicionados, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
