@@ -21,6 +21,21 @@ def run_sql_file(engine, path: Path) -> None:
         conn.exec_driver_sql(Path(path).read_text(encoding="utf-8"))
 
 
+def load_csv_table(engine, path: Path, table: str, schema: str = "sepsis") -> int:
+    """Carrega um CSV de catálogo (sql/catalogs/) numa tabela do banco, substituindo a anterior.
+
+    Lê tudo como texto, sem converter vazio em nulo (uma via vazia é um valor do catálogo);
+    a coluna `include`, quando existe, vira booleano. Devolve o número de linhas carregadas.
+    """
+    df = pd.read_csv(path, dtype=str, keep_default_na=False)
+    if "include" in df.columns:
+        df["include"] = df["include"].astype(int).astype(bool)
+    with engine.begin() as conn:
+        conn.exec_driver_sql(f"CREATE SCHEMA IF NOT EXISTS {schema}")
+        df.to_sql(table, conn, schema=schema, if_exists="replace", index=False)
+    return len(df)
+
+
 def query_df(engine, sql: str) -> pd.DataFrame:
     """Use só para consultas agregadas: nunca traga linhas de paciente para o notebook."""
     with engine.connect() as conn:
