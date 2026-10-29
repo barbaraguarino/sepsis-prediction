@@ -31,3 +31,11 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Grade só nas janelas de avaliação.** A §13 fala em SOFA horário "ao longo de toda a internação"; a grade cobre só as horas que alguma janela de avaliação usa (de $t^{inf} - 48$ h a $t^{inf} + 24$ h). O rótulo usa só essas horas, então o resultado é o mesmo, com cerca de 1,9 milhão de horas em vez da internação inteira. Decisão da autora em 29/10/2026.
 - **Horas ancoradas na admissão.** A hora `hr` vai de $t_0 + hr$ a $t_0 + hr + 1$ h, com $t_0$ = `ADMITTIME` (o `pivoted_sofa` ancora na entrada da UTI). Uma hora pertence à janela quando o seu fim cai dentro dela, limites incluídos. Horas que começam depois da alta ou do óbito não entram.
 - **Horas fora da UTI.** 53,9% das horas da grade caem fora de uma permanência na UTI. Nessas horas o MIMIC-III quase não tem sinais vitais, Glasgow, débito urinário nem vasopressores, e o SOFA depende dos exames de laboratório. A ameaça já está na §15 (C2: componente sem medida recebe 0, sobretudo antes da UTI); o valor de 53,9% vai para a Operação do Estudo.
+
+## 29/10/2026: SOFA horário, componentes (tarefa 5.5)
+
+- **Exatamente 24 h (A-91).** Cada registro vai para o balde da hora em que caiu (contada a partir da admissão); a hora da grade junta 24 baldes, de `hour_end − 24 h` a `hour_end`. O `pivoted_sofa` usa 25 linhas horárias (`ROWS BETWEEN 24 PRECEDING AND 0 FOLLOWING`). Decisão da autora em 29/10/2026.
+- **Vasopressores (A-92).** Vale a maior dose ativa em qualquer momento das 24 h; o `pivoted_sofa` usa a dose no instante do fim de cada hora. A diferença só aparece em infusões de menos de 1 h que não atravessam o fim de nenhuma hora.
+- **Ventilação mecânica.** O horário da gasometria é comparado aos intervalos de ventilação de todas as passagens pela UTI da internação, não só da passagem em que a gasometria foi registrada.
+- **Desempenho.** A primeira versão passou de 22 min por falta de índice nas tabelas temporárias; com índices, a consulta leva cerca de 40 s, com o mesmo resultado.
+- **Cobertura.** Proporção de horas da grade com pelo menos um registro: plaquetas 65%, creatinina 65%, PAM 49%, Glasgow 48%, débito urinário de 24 h 31%, bilirrubina 26%, PaO₂/FiO₂ com ventilação 22% e sem ventilação 6%, norepinefrina 6%.
