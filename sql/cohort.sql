@@ -34,7 +34,11 @@ SELECT
     a.deathtime,
     -- Critério 2: idade em anos completos na admissão (data de nascimento e ADMITTIME, §11).
     -- Quem tem mais de 89 anos aparece com ~300 anos (desidentificação) e passa no critério.
-    EXTRACT(YEAR FROM AGE(a.admittime, p.dob))::int AS age_years,
+    -- Essas idades passam a valer 90, o menor valor compatível com a faixa (§13, extração da coorte).
+    CASE
+        WHEN EXTRACT(YEAR FROM AGE(a.admittime, p.dob)) >= 300 THEN 90
+        ELSE EXTRACT(YEAR FROM AGE(a.admittime, p.dob))::int
+    END AS age_years,
     -- Critério 3: Δt = INTIME − ADMITTIME, em horas; pode ser negativo.
     EXTRACT(EPOCH FROM (r.intime - a.admittime)) / 3600.0 AS delta_t_hours,
     -- Critério 4: óbito ou alta hospitalar antes de t0 + 48 h (janela de observação incompleta).
