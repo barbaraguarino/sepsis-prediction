@@ -15,10 +15,17 @@ def get_engine():
     return create_engine(os.environ.get("MIMIC_DB_URL", DEFAULT_DB_URL))
 
 
-def run_sql_file(engine, path: Path) -> None:
-    """Executa um arquivo .sql inteiro (vários comandos) numa única transação."""
+def run_sql_file(engine, path: Path, schema_map: dict[str, str] | None = None) -> None:
+    """Executa um arquivo .sql inteiro (vários comandos) numa única transação.
+
+    schema_map troca prefixos de schema (por exemplo, {"mimiciii_derived.": "features_test."}), na ordem
+    dada; serve para os testes rodarem a mesma consulta sobre tabelas inventadas.
+    """
+    sql = Path(path).read_text(encoding="utf-8")
+    for old, new in (schema_map or {}).items():
+        sql = sql.replace(old, new)
     with engine.begin() as conn:
-        conn.exec_driver_sql(Path(path).read_text(encoding="utf-8"))
+        conn.exec_driver_sql(sql)
 
 
 def load_csv_table(engine, path: Path, table: str, schema: str = "sepsis") -> int:
