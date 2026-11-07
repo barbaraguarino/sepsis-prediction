@@ -137,3 +137,9 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Testes.** As 11 notas inventadas de `tests/notes_setup.sql` refeitas em Python (entram exatamente as notas 1, 3, 5, 9 e 10) e o preparo de um texto inventado: passaram.
 - **Conferência.** 180.337 notas de 19.567 pacientes nas duas versões, nenhuma só de um lado, e o mesmo paciente, a mesma categoria e o mesmo momento de disponibilidade em todas; B = 860.796 blocos, 50 notas vazias e 848.549 marcadores, como em 29/10/2026.
 - **Caderno completo.** O caderno já não usa `src/`, os arquivos SQL de limpeza nem `tests/`: roda do início ao fim em cerca de 3 min e 15 s, com pico de memória de 3,4 GiB, e as 6 conferências dão 0 diferenças. Os títulos finais seguem a §28 (2.4 e 3.1 a 3.4, a preencher).
+
+## 07/11/2026: caderno único, parte 7: retirada da versão em SQL (tarefa A6)
+
+- **O que saiu.** Depois das 6 conferências paciente a paciente sem nenhuma diferença, saíram do repositório os arquivos SQL de limpeza (`sql/cohort.sql`, `suspected_infection.sql`, `sofa_grid.sql`, `sofa_components.sql`, `sofa_score.sql`, `label.sql`, `features.sql` e `notes.sql`), o `src/` (`db.py`, `notes.py`, `split.py`) e o `tests/` (6 arquivos SQL de teste, refeitos em Python no caderno). As células "Conferência A6 (temporária)" também saíram do caderno; os resultados delas ficam nestas notas e na Operação do Estudo.
+- **Catálogos.** Os três CSVs passaram de `sql/catalogs/` para `catalogs/`, na raiz. `sql/` fica só com a cópia local do mimic-code, ignorada pelo Git.
+- **Banco.** As tabelas do schema `sepsis` feitas pela versão em SQL continuam no banco local, mas o caderno não as usa mais: ele roda do início ao fim só com o MIMIC-III e o `mimiciii_derived`, em cerca de 3 min, com pico de memória de 3,3 GiB. Apagar o schema é decisão da autora, à parte.
