@@ -7,9 +7,9 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 ## Estrutura (caderno único, A-103)
 
 - `notebooks/estudo.ipynb`: **caderno único**, com as seções descritas em `../sepsis-prediction-docs/general-docs/5 - Apresentação e Empacotamento do Estudo.md`. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células.
-- `sql/`: **só extração** (critérios de inclusão e exclusão 1 a 4 e leitura da base e do `mimiciii_derived`). Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
+- SQL: **só extração**, escrito dentro das células do caderno (critérios de inclusão e exclusão 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
+- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra), em CSV revisável, lidos pelo caderno.
 - Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
-- `src/`, o SQL de limpeza e `tests/` antigos saem só depois da conferência paciente a paciente com a versão em SQL (tarefa A6), num commit separado.
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `requirements.txt`: versões fixadas das bibliotecas.
 - `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
@@ -51,7 +51,7 @@ Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
-Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células). Durante a A6, os testes antigos em SQL (`tests/*_setup.sql` e `tests/*_cases.sql`: variáveis, notas, subida do SOFA e pontuação do SOFA) são chamados pelas células das seções 4 e 5; o esperado é falhas = 0. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
+Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 3,4 GiB. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
