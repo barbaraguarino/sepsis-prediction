@@ -4,34 +4,34 @@ Código do Projeto de Aplicação (disciplina de aprendizado de máquina em saú
 
 Este repositório guarda só o código e o notebook. Os documentos do estudo (Definição, Planejamento, Operação, decisões D1–D8, TAREFAS.md) ficam no repositório irmão `../sepsis-prediction-docs`. **Em caso de dúvida sobre o que o estudo manda fazer, leia lá antes de decidir**; não invente critérios de coorte, rótulo ou métrica.
 
-## Estrutura (alvo, tarefa 5.1)
+## Estrutura (caderno único, A-103)
 
-- Um **único notebook** com as partes descritas em `../sepsis-prediction-docs/general-docs/5 - Apresentação e Empacotamento do Estudo.md`.
-- `src/`: funções longas, importadas pelo notebook.
-- `sql/`: consultas PostgreSQL (coorte, rótulo, features).
+- `notebooks/estudo.ipynb`: **caderno único**, com as seções descritas em `../sepsis-prediction-docs/general-docs/5 - Apresentação e Empacotamento do Estudo.md`. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células.
+- SQL: **só extração**, escrito dentro das células do caderno (critérios de inclusão e exclusão 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
+- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra), em CSV revisável, lidos pelo caderno.
+- Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `requirements.txt`: versões fixadas das bibliotecas.
-
-Já existem `notebooks/estudo.ipynb` (as 9 partes; com código nas seções 2 a 4: configuração, conferência do `mimiciii_derived` e coorte), `src/db.py` (conexão com o banco), `sql/cohort.sql` (critérios 1 a 4 da coorte) e `NOTAS_IMPLEMENTACAO.md` (divergências e detalhes entre o plano e o código). `data/` é criada localmente e ignorada pelo Git. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, também ignorada; o commit usado está no `README.md`.
+- `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
 
 ## Regras que não podem ser quebradas
 
 - **Nunca leia, imprima ou cole linhas do MIMIC-III** (nem em saída de célula, log ou resposta). Trabalhe com agregados, contagens e esquemas. O termo de uso dos dados proíbe compartilhá-los; saídas de notebook também vão para o Git.
 - Nunca versione `data/`, `.env`, credenciais do banco ou notebooks com saída contendo dados de pacientes (limpar saídas antes do commit).
-- O núcleo do estudo nunca sai do escopo: coorte, rótulo, XGBoost estruturado × combinado, AUPRC com bootstrap pareado. Se o tempo apertar, a ordem de corte é: sensibilidade Δt ≤ 24 h → regressão logística/qSOFA → leitura de casos da QP2 → SHAP (decisão 0.2 em `TAREFAS.md`).
+- Nenhum componente do estudo é cortado; se faltar tempo, acrescentam-se horas (A-100, que substitui a ordem de corte da decisão 0.2).
 - Defina o rótulo e a coorte **antes** de olhar resultados dos modelos; qualquer desvio do plano vai para a Operação do Estudo, não é corrigido em silêncio.
 - Reprodutibilidade: seeds fixas, versões em `requirements.txt`, nada de caminhos absolutos no código.
 
 ## Stack e ambiente
 
-- Python em ambiente virtual (DataSpell/PyCharm). Instalar **só as bibliotecas da etapa**: pandas, numpy, scikit-learn, xgboost, matplotlib, conector PostgreSQL; `torch` e `transformers` só na etapa 5.7; `shap` só na 5.12.
+- Python em ambiente virtual (DataSpell/PyCharm). Instalar **só as bibliotecas da etapa**: pandas, numpy, scikit-learn, xgboost, matplotlib, conector PostgreSQL; `torch` (com CUDA, para a GPU) e `transformers` desde a etapa 5.7; `shap` só na 5.12.
 - Banco: PostgreSQL local com MIMIC-III e conceitos do mimic-code em `mimiciii_derived` (decisão D8). Confira se o schema já existe antes de construí-lo.
-- **Sem GPU.** O ClinicalBERT sobre ~593 milhões de caracteres de notas pode ser inviável: teste numa amostra pequena, estime o tempo, e salve as representações em `data/` para não recalcular.
+- **GPU:** GeForce GTX 1050 Ti (4 GB, arquitetura Pascal, sm_61), driver NVIDIA 580.178.04, usada só no ClinicalBERT. O XGBoost continua na CPU (`xgboost-cpu`), salvo decisão da Barbara. Salve as representações das notas em `data/` para não recalcular.
 
 ## Convenções
 
 - Código e nomes de variáveis/funções em inglês; texto de notebook, comentários explicativos e documentação em **português (pt-BR)**.
-- Notebook comentado célula a célula, com cada decisão justificada no texto (tarefa 7.2). Lógica longa vai para `src/`, não para células gigantes.
+- Notebook comentado célula a célula, com cada decisão justificada no texto (tarefa 7.2). Funções de apoio ficam em células próprias, na seção de funções de apoio; nada de células gigantes.
 - Métrica principal: **AUPRC**; comparação por bootstrap pareado da diferença, α = 0,05, bicaudal. Siga o TRIPOD+AI no relato.
 - Datas no formato dd/mm/aaaa.
 
@@ -51,7 +51,7 @@ Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
-Ainda não há lint nem testes. **Não invente comandos.** Quando esses itens forem adicionados, atualize esta seção.
+Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 3,4 GiB. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
@@ -61,10 +61,10 @@ Ainda não há lint nem testes. **Não invente comandos.** Quando esses itens fo
 - Trabalhe sempre num **branch próprio** (a partir da `master`, nome legível: `feature/coorte`, `feature/rotulo-sepse`); nunca faça commit direto na `master` nem aprove ou mescle PR.
 - Commits **pequenos e frequentes**, um assunto por commit; nunca misture assuntos diferentes. Mensagem em português, no imperativo, dizendo claramente o que mudou.
 - Use Issues do GitHub para etapas e bugs; cada branch deve estar ligado a uma issue (as etapas 5.x de `TAREFAS.md` são bons candidatos).
-- Repositório **privado**; não troque a licença nem adicione dependências com licença incompatível sem avisar.
+- Repositório privado durante o desenvolvimento e **público na entrega** (27/11/2026, tarefa 7.6): antes disso, conferir que não há dado de paciente em saídas nem no histórico. Não troque a licença nem adicione dependências com licença incompatível sem avisar.
 
-### Congelamento
-Depois que Definição e Planejamento forem congelados em v1.0 (tarefa 5.9), não altere coorte, rótulo, features nem plano de análise. Mudança necessária é um **desvio**, registrado na Operação do Estudo (em `../sepsis-prediction-docs`), com data e motivo.
+### Versionamento
+Não há tag: vale o número da versão. Documento em 1.0 só muda se for indispensável e sobe para 1.1, 1.2…, com o motivo no Apêndice A e, se já houver resultados, também na Operação do Estudo (em `../sepsis-prediction-docs`). Se o código exigir mudança de coorte, rótulo, variáveis ou análise, pare e avise a Barbara.
 
 ### Aprendizado primeiro
 A Barbara está aprendendo com o projeto. Antes de escrever código, explique em poucas linhas o que será feito e por quê, e explique cada conceito novo (SQL, XGBoost, bootstrap, ClinicalBERT...) antes de propor uma decisão. Escreva em passos pequenos; depois de cada passo, resuma o que foi feito e espere o aval antes de seguir.
