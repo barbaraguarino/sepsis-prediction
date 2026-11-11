@@ -11,6 +11,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 - `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra), em CSV revisável, lidos pelo caderno.
 - Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
+- `scripts/run_notebook.py`: executa as células do caderno fora do kernel, em segundo plano (representações das notas, §13).
 - `requirements.txt`: versões fixadas das bibliotecas.
 - `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
 
@@ -49,9 +50,15 @@ Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv
 
 `requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entram na etapa 5.7 e `shap` na 5.12: ao instalá-los, refaça o `pip freeze > requirements.txt`.
 
+Representações das notas (ClinicalBERT, cerca de 3 h 50 min na GPU), fora do DataSpell e em segundo plano, da raiz do projeto; o mesmo comando retoma da primeira parte que falta, e o andamento fica em `logs/note_embeddings.log`:
+
+```bash
+nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "#### 2.3.16" > logs/run_notebook.out 2>&1 &
+```
+
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
-Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 3,4 GiB. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
+Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
