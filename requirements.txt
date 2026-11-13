@@ -84,8 +84,10 @@ safetensors==0.8.0
 scikit-learn==1.9.1
 scipy==1.18.1
 setuptools==78.1.0
+shap==0.54.1
 shellingham==1.5.4
 six==1.17.0
+slicer==0.0.8
 SQLAlchemy==2.1.6
 stack-data==0.6.3
 sympy==1.14.0

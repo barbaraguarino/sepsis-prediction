@@ -25,7 +25,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 
 ## Stack e ambiente
 
-- Python em ambiente virtual (DataSpell/PyCharm). Instalar **só as bibliotecas da etapa**: pandas, numpy, scikit-learn, xgboost, matplotlib, conector PostgreSQL; `torch` (com CUDA, para a GPU) e `transformers` desde a etapa 5.7; `shap` só na 5.12.
+- Python em ambiente virtual (DataSpell/PyCharm). Instalar **só as bibliotecas da etapa**: pandas, numpy, scikit-learn, xgboost, matplotlib, conector PostgreSQL; `torch` (com CUDA, para a GPU) e `transformers` desde a etapa 5.7; `shap` desde a 5.8 (teste do SHAP no piloto).
 - Banco: PostgreSQL local com MIMIC-III e conceitos do mimic-code em `mimiciii_derived` (decisão D8). Confira se o schema já existe antes de construí-lo.
 - **GPU:** GeForce GTX 1050 Ti (4 GB, arquitetura Pascal, sm_61), driver NVIDIA 580.178.04, usada só no ClinicalBERT. O XGBoost continua na CPU (`xgboost-cpu`), salvo decisão da Barbara. Salve as representações das notas em `data/` para não recalcular.
 
@@ -48,7 +48,7 @@ pip install -r requirements.txt
 
 Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv/bin/python` (Settings > Python Interpreter) e abra `notebooks/estudo.ipynb`, selecionando esse mesmo interpretador como kernel. Antes de qualquer entrega, reinicie o kernel e execute todas as células em ordem.
 
-`requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entram na etapa 5.7 e `shap` na 5.12: ao instalá-los, refaça o `pip freeze > requirements.txt`.
+`requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entraram na etapa 5.7 e `shap` na 5.8: ao instalar outra biblioteca, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
 
 Representações das notas (ClinicalBERT, cerca de 3 h 50 min na GPU), fora do DataSpell e em segundo plano, da raiz do projeto; o mesmo comando retoma da primeira parte que falta, e o andamento fica em `logs/note_embeddings.log`:
 
@@ -56,9 +56,17 @@ Representações das notas (ClinicalBERT, cerca de 3 h 50 min na GPU), fora do D
 nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "#### 2.3.16" > logs/run_notebook.out 2>&1 &
 ```
 
+Execução-piloto (5.8, `PILOT = True` na seção 2.4: 5% do treino e 3 combinações), sem GPU, da raiz do projeto; leva cerca de 8 min, com pico de 5 GiB, e grava em `data/pilot/`:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "### 3.4" > logs/pilot.out 2>&1
+```
+
+A execução completa (5.10, `PILOT = False`) foi estimada em 7 a 8 h de máquina.
+
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
-Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 entram com a modelagem (5.8). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
+Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
