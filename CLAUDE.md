@@ -62,7 +62,11 @@ Execução-piloto (5.8, `PILOT = True` na seção 2.4: 5% do treino e 3 combina�
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "### 3.4" > logs/pilot.out 2>&1
 ```
 
-A execução completa (5.10, `PILOT = False`) foi estimada em 7 a 8 h de máquina.
+Execução completa (5.10, `PILOT = False`): a busca e os retreinos levaram cerca de 3 h 25 min de máquina em 13/11/2026. A busca grava cada combinação em `data/runs/search/` e retoma de onde parou. Com o mascaramento (A-125), as representações mascaradas levam cerca de 3 h 50 min na GPU, em `data/note_embeddings_masked/`. Até antes do teste, da raiz do projeto:
+
+```bash
+nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "**Avaliação única no teste" > logs/mascaramento.out 2>&1 &
+```
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
