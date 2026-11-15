@@ -74,9 +74,15 @@ Teste da hipótese da QP1 (5.11): só as seções 2.1 e 2.2 e a célula do *boot
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
 ```
 
+Explicabilidade e casos da QP2 (5.12, parte 1): seções 2.1 a 2.3 (dados e representações lidas do disco) e a 3.3, sem a busca, os retreinos nem a avaliação no teste; grava no caderno a saída da 3.3 (só agregados e gráficos) e, fora do Git, `data/runs/explicabilidade/` e `data/qp2/`; levou 5 min 41 s sem GPU em 14/11/2026, da raiz do projeto:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Explicabilidade e casos da QP2" --with-data --save-outputs --stop-at "### 3.4" > logs/explicabilidade.out 2>&1
+```
+
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
-Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
+Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2); na 3.3, a regra 5 nas matrizes do teste e as regras 6 e 7 como "nenhum ajuste" e "arquivos do teste iguais ao SHA-256". A célula da avaliação única no teste não regrava as predições: se elas existem, só confere que são idênticas (A-129). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
 ## Regras de trabalho (obrigatórias)
 
