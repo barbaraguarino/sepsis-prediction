@@ -48,7 +48,7 @@ pip install -r requirements.txt
 
 Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv/bin/python` (Settings > Python Interpreter) e abra `notebooks/estudo.ipynb`, selecionando esse mesmo interpretador como kernel. Antes de qualquer entrega, reinicie o kernel e execute todas as células em ordem.
 
-`requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entraram na etapa 5.7 e `shap` na 5.8: ao instalar outra biblioteca, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
+`requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entraram na etapa 5.7, `shap` na 5.8 e `statsmodels` na 5.12 (parte 2, curva de calibração): ao instalar outra biblioteca, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
 
 Representações das notas (ClinicalBERT, cerca de 3 h 50 min na GPU), fora do DataSpell e em segundo plano, da raiz do projeto; o mesmo comando retoma da primeira parte que falta, e o andamento fica em `logs/note_embeddings.log`:
 
@@ -78,6 +78,18 @@ Explicabilidade e casos da QP2 (5.12, parte 1): seções 2.1 a 2.3 (dados e repr
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Explicabilidade e casos da QP2" --with-data --save-outputs --stop-at "### 3.4" > logs/explicabilidade.out 2>&1
+```
+
+Curvas, calibração e análise de sensibilidade com Δt ≤ 24 h (5.12, parte 2): seções 2.1 a 2.3 (o Δt vem da coorte) e as células novas da 3.2, sem a busca, os retreinos nem a avaliação no teste; grava no caderno a saída dessas células e, fora do Git, `data/runs/sensibilidade/`; levou 15 min 13 s sem GPU em 15/11/2026 (11 min no *bootstrap*), da raiz do projeto:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Curvas precisão-sensibilidade" --with-data --save-outputs --stop-at "### 3.3" > logs/curvas_sensibilidade.out 2>&1
+```
+
+Resumo dos resultados (3.4): só as seções 2.1 e 2.2 e a 3.4, que lê os arquivos gravados; sem `--stop-at`, vai até o fim do caderno (segundos):
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "### 3.4" --save-outputs > logs/resumo.out 2>&1
 ```
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
