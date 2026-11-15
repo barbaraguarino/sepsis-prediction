@@ -68,6 +68,12 @@ Execução completa (5.10, `PILOT = False`): a busca e os retreinos levaram cerc
 nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "**Avaliação única no teste" > logs/mascaramento.out 2>&1 &
 ```
 
+Teste da hipótese da QP1 (5.11): só as seções 2.1 e 2.2 e a célula do *bootstrap*, que lê do disco as predições gravadas do teste, sem refazer a avaliação no teste; levou 16 min 41 s de CPU em 14/11/2026, da raiz do projeto:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
+```
+
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
 Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
