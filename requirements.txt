@@ -16,6 +16,7 @@ executing==2.3.0
 fastjsonschema==2.22.2
 filelock==4.2.4
 fonttools==4.67.0
+formulaic==1.2.2
 fsspec==2026.9.0
 h11==0.16.0
 hf-xet==1.7.1
@@ -23,6 +24,7 @@ httpcore2==2.16.0
 httpx2==2.16.0
 huggingface_hub==2.4.0
 idna==3.20
+interface_meta==2.0.1
 ipykernel==7.4.0
 ipython==9.17.1
 ipython_pygments_lexers==1.1.1
@@ -63,6 +65,7 @@ nvidia-nvtx-cu12==12.6.77
 packaging==26.3
 pandas==3.1.0
 parso==0.8.7
+patsy==1.0.3
 pexpect==4.9.0
 pillow==13.0.0
 platformdirs==4.13.5
@@ -90,6 +93,7 @@ six==1.17.0
 slicer==0.0.8
 SQLAlchemy==2.1.6
 stack-data==0.6.3
+statsmodels==0.15.0
 sympy==1.14.0
 threadpoolctl==3.7.0
 tokenizers==0.23.3
@@ -104,4 +108,5 @@ typer==0.27.3
 typing_extensions==4.16.0
 tzdata==2026.5
 wcwidth==0.9.4
+wrapt==2.5.2
 xgboost-cpu==3.4.1

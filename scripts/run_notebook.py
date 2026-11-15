@@ -12,6 +12,9 @@ Com --with-data (só junto com --from), roda também a seção 2.3 inteira (dado
 gravadas) e pula da 2.4 até o título --from: a busca, os retreinos e a avaliação no teste não rodam. Serve à
 explicabilidade (5.12), que precisa das matrizes do teste, mas não pode refazer nada da 3.1 e da 3.2.
 
+Sem --stop-at (só junto com --from), a execução vai até o fim do caderno; serve à seção 3.4, a última:
+    python scripts/run_notebook.py --from "### 3.4" --save-outputs > logs/resumo.out 2>&1
+
 Com --save-outputs, a saída das células do título --from até --stop-at (o que é impresso, o valor da última
 expressão e os gráficos) é gravada no próprio caderno, no lugar da saída anterior dessas células. As demais
 células não mudam. Só use em seções cuja saída mostra apenas agregados e gráficos.
@@ -36,7 +39,8 @@ ROOT = Path(__file__).resolve().parent.parent
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--notebook", default=str(ROOT / "notebooks" / "estudo.ipynb"))
-parser.add_argument("--stop-at", required=True, help="início do título de markdown em que a execução para")
+parser.add_argument("--stop-at", help="início do título de markdown em que a execução para; sem ele (só junto "
+                                         "com --from), a execução vai até o fim do caderno")
 parser.add_argument("--from", dest="start_at", help="início do título de markdown em que a execução recomeça, "
                                                      "depois das seções 2.1 e 2.2")
 parser.add_argument("--with-data", action="store_true", help="com --from: roda também a seção 2.3")
@@ -45,6 +49,8 @@ parser.add_argument("--save-outputs", action="store_true",
 args = parser.parse_args()
 if args.with_data and not args.start_at:
     parser.error("--with-data só vale junto com --from")
+if not args.stop_at and not args.start_at:
+    parser.error("sem --stop-at, use --from")
 if args.save_outputs and not args.start_at:
     parser.error("--save-outputs só vale junto com --from")
 
@@ -112,7 +118,7 @@ for i, cell in enumerate(cells):
             skipping = True
         if args.start_at and source.startswith(args.start_at):
             skipping, found = False, True
-        if source.startswith(args.stop_at) and found:
+        if args.stop_at and source.startswith(args.stop_at) and found:
             break
     if cell["cell_type"] != "code" or skipping:
         continue
@@ -123,7 +129,10 @@ for i, cell in enumerate(cells):
         saved[i] = (cell["source"], outputs)
     print(f"célula {i} ok ({time.perf_counter() - t:.0f} s)", flush=True)
 else:
-    sys.exit(f"título {args.stop_at!r} não encontrado" if found else f"título {args.start_at!r} não encontrado")
+    if not found:
+        sys.exit(f"título {args.start_at!r} não encontrado")
+    if args.stop_at:
+        sys.exit(f"título {args.stop_at!r} não encontrado")
 if saved:
     # Relê o caderno do disco: só as saídas das células executadas mudam, mesmo que o código tenha sido salvo antes.
     notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
