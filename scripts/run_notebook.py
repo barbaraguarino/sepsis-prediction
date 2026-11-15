@@ -8,12 +8,24 @@ células do título --from até --stop-at. Serve às etapas que só leem do disc
 podem refazer a avaliação no teste:
     python scripts/run_notebook.py --from "**Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
 
+Com --with-data (só junto com --from), roda também a seção 2.3 inteira (dados, variáveis e representações já
+gravadas) e pula da 2.4 até o título --from: a busca, os retreinos e a avaliação no teste não rodam. Serve à
+explicabilidade (5.12), que precisa das matrizes do teste, mas não pode refazer nada da 3.1 e da 3.2.
+
+Com --save-outputs, a saída das células do título --from até --stop-at (o que é impresso, o valor da última
+expressão e os gráficos) é gravada no próprio caderno, no lugar da saída anterior dessas células. As demais
+células não mudam. Só use em seções cuja saída mostra apenas agregados e gráficos.
+
 Serve para a execução longa das representações das notas (§13, "Execução em segundo plano"): o processo
 não depende do DataSpell e pode ser retomado rodando o mesmo comando. As células são as do próprio
-notebooks/estudo.ipynb, sem cópia de código. Nada do que as células devolvem é impresso: só o número de
-cada célula, para acompanhar o andamento.
+notebooks/estudo.ipynb, sem cópia de código. Sem --save-outputs, nada do que as células devolvem é impresso:
+só o número de cada célula, para acompanhar o andamento.
 """
 import argparse
+import ast
+import base64
+import contextlib
+import io
 import json
 import os
 import sys
@@ -27,17 +39,76 @@ parser.add_argument("--notebook", default=str(ROOT / "notebooks" / "estudo.ipynb
 parser.add_argument("--stop-at", required=True, help="início do título de markdown em que a execução para")
 parser.add_argument("--from", dest="start_at", help="início do título de markdown em que a execução recomeça, "
                                                      "depois das seções 2.1 e 2.2")
+parser.add_argument("--with-data", action="store_true", help="com --from: roda também a seção 2.3")
+parser.add_argument("--save-outputs", action="store_true",
+                    help="grava no caderno a saída das células de --from até --stop-at")
 args = parser.parse_args()
+if args.with_data and not args.start_at:
+    parser.error("--with-data só vale junto com --from")
+if args.save_outputs and not args.start_at:
+    parser.error("--save-outputs só vale junto com --from")
 
-cells = json.loads(Path(args.notebook).read_text(encoding="utf-8"))["cells"]
+if args.save_outputs:
+    os.environ["MPLBACKEND"] = "Agg"
+    import matplotlib.pyplot as plt
+    plt.show = lambda *a, **k: None       # os gráficos são gravados no fim de cada célula
+
+
+class Tee(io.TextIOBase):
+    # Escreve no log (para acompanhar o andamento) e guarda o texto para a saída da célula.
+    def __init__(self, stream):
+        self.stream, self.buffer = stream, io.StringIO()
+
+    def write(self, s):
+        self.stream.write(s)
+        self.buffer.write(s)
+        return len(s)
+
+    def flush(self):
+        self.stream.flush()
+
+
+def run_cell(source: str, name: str, namespace: dict, capture: bool) -> list:
+    # Executa a célula; com capture, devolve as saídas no formato do .ipynb (texto, última expressão, gráficos).
+    if not capture:
+        exec(compile(source, name, "exec"), namespace)
+        return []
+    tree = ast.parse(source)
+    last = tree.body.pop() if tree.body and isinstance(tree.body[-1], ast.Expr) else None
+    tee = Tee(sys.stdout)
+    with contextlib.redirect_stdout(tee):
+        exec(compile(tree, name, "exec"), namespace)
+        value = eval(compile(ast.Expression(last.value), name, "eval"), namespace) if last else None
+    outputs = []
+    if tee.buffer.getvalue():
+        outputs.append({"name": "stdout", "output_type": "stream", "text": tee.buffer.getvalue().splitlines(True)})
+    if value is not None:
+        data = {"text/plain": repr(value).splitlines(True)}
+        if hasattr(value, "_repr_html_") and value._repr_html_():
+            data["text/html"] = value._repr_html_().splitlines(True)
+        outputs.append({"data": data, "execution_count": None, "metadata": {}, "output_type": "execute_result"})
+    for num in plt.get_fignums():
+        png = io.BytesIO()
+        plt.figure(num).savefig(png, format="png", bbox_inches="tight", dpi=100)
+        outputs.append({"data": {"image/png": base64.b64encode(png.getvalue()).decode(), "text/plain": ["<Figure>"]},
+                        "metadata": {}, "output_type": "display_data"})
+    plt.close("all")
+    return outputs
+
+
+notebook_path = Path(args.notebook)
+notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
+cells = notebook["cells"]
 os.chdir(ROOT / "notebooks")          # o caderno acha a raiz a partir da pasta notebooks/
 namespace = {"__name__": "__main__"}
 start = time.perf_counter()
+skip_from = "### 2.4" if args.with_data else "### 2.3"
 skipping, found = False, args.start_at is None
+saved = {}
 for i, cell in enumerate(cells):
     source = "".join(cell["source"]).lstrip()
     if cell["cell_type"] == "markdown":
-        if args.start_at and not found and source.startswith("### 2.3"):
+        if args.start_at and not found and source.startswith(skip_from):
             skipping = True
         if args.start_at and source.startswith(args.start_at):
             skipping, found = False, True
@@ -46,8 +117,20 @@ for i, cell in enumerate(cells):
     if cell["cell_type"] != "code" or skipping:
         continue
     t = time.perf_counter()
-    exec(compile(source, f"<célula {i}>", "exec"), namespace)
+    capture = args.save_outputs and found
+    outputs = run_cell(source, f"<célula {i}>", namespace, capture)
+    if capture:
+        saved[i] = (cell["source"], outputs)
     print(f"célula {i} ok ({time.perf_counter() - t:.0f} s)", flush=True)
 else:
     sys.exit(f"título {args.stop_at!r} não encontrado" if found else f"título {args.start_at!r} não encontrado")
+if saved:
+    # Relê o caderno do disco: só as saídas das células executadas mudam, mesmo que o código tenha sido salvo antes.
+    notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
+    if any(i >= len(notebook["cells"]) or notebook["cells"][i]["source"] != src for i, (src, _) in saved.items()):
+        sys.exit("o caderno mudou durante a execução: saídas não gravadas")
+    for i, (_, outputs) in saved.items():
+        notebook["cells"][i]["outputs"] = outputs
+    notebook_path.write_text(json.dumps(notebook, indent=1, ensure_ascii=False) + "\n", encoding="utf-8")
+    print(f"saídas gravadas no caderno: {len(saved)} células", flush=True)
 print(f"fim: {time.perf_counter() - start:.0f} s", flush=True)
