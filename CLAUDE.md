@@ -8,7 +8,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 
 - `notebooks/estudo.ipynb`: **caderno único**, com as seções descritas em `../sepsis-prediction-docs/general-docs/5 - Apresentação e Empacotamento do Estudo.md`. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células.
 - SQL: **só extração**, escrito dentro das células do caderno (critérios de inclusão e exclusão 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
-- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra), em CSV revisável, lidos pelo caderno.
+- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário e as regras da classificação da QP2 (`qp2_rules.csv`, congelado antes da execução), em CSV revisável, lidos pelo caderno.
 - Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `scripts/run_notebook.py`: executa as células do caderno fora do kernel, em segundo plano (representações das notas, §13).
@@ -84,6 +84,12 @@ Curvas, calibração e análise de sensibilidade com Δt ≤ 24 h (5.12, parte 2
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Curvas precisão-sensibilidade" --with-data --save-outputs --stop-at "### 3.3" > logs/curvas_sensibilidade.out 2>&1
+```
+
+Classificação por regras da QP2 (5.12, parte 3; substitui a leitura humana, DV-02): seções 2.1 a 2.3 e a célula da 3.3, sem a busca, os retreinos nem a avaliação no teste; o texto das notas fica só na memória e nunca é impresso; grava no caderno só contagens e, fora do Git, `data/qp2/ficha_qp2_regras.csv`; levou 4 min 11 s sem GPU (35 s na célula, pico de 5,5 GiB) em 15/11/2026, da raiz do projeto. O dicionário (`catalogs/qp2_rules.csv`) não muda depois de qualquer contagem:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Classificação por regras da QP2" --with-data --save-outputs --stop-at "**Modelo com ajuste fino" > logs/qp2_regras.out 2>&1
 ```
 
 Resumo dos resultados (3.4): só as seções 2.1 e 2.2 e a 3.4, que lê os arquivos gravados; sem `--stop-at`, vai até o fim do caderno (segundos):
