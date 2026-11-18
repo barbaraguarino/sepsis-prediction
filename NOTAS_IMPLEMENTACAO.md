@@ -239,3 +239,10 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Limitação conhecida, registrada por caso inventado.** Os gatilhos "para frente" não alcançam termos anteriores: em "Pneumonia ruled out", a pneumonia fica afirmada.
 - **Testes.** Frases inventadas na seção 2.2 (situação de 28 frases, categorias de 10, prioridade de 7, "confirma" de 16); seções 2.1 e 2.2 em 12 s.
 - **Execução (15/11/2026, 12h15–12h19).** 4 min 11 s de relógio, 35 s na célula, 5,1 s no texto e nas regras, pico de 5,5 GiB, sem GPU; 8.797 notas. SHA-256 dos limiares e das predições conferido antes e depois; os 30 casos iguais aos da chave de leitura; nenhum texto preparado com o rótulo.
+
+## 18/11/2026: nome de variável que escondia o `text` do SQLAlchemy (tarefa 5.14)
+
+- **Erro.** As células do retreino final (3.1) e da avaliação única no teste (3.2) criavam a variável `text = text_matrix(...)`, que substitui a função `text` do SQLAlchemy usada por `read_sql`. Numa execução completa de uma vez, a classificação por regras da QP2 (3.3) parava com `TypeError: 'DataFrame' object is not callable`. Visto em 18/11/2026, na execução da versão da `master` (cópia em `../sepsis-prediction-base`). Antes não aparecia, porque a QP2 sempre rodou com `--from`, que pula as duas células.
+- **Desde quando.** A variável entrou em 14/11/2026 (commit `223572b`, 5.10). A chamada de `read_sql` depois dela entrou em 15/11/2026 (commit `843f420`, 5.12 parte 3). O erro existe na `master` desde a mescla do PR 44.
+- **Resultados.** Nenhum resultado muda. Todas as execuções com resultados gravados rodaram as células da QP2 com `--from`, sem as duas células. A segunda parte da execução de referência de 18/11/2026 também rodou com o código da `master`, sem a correção, pelo mesmo `--from`.
+- **Correção.** A variável passa a se chamar `text_X` nas duas células. Os valores não mudam.
