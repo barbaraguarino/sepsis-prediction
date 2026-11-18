@@ -240,6 +240,18 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Testes.** Frases inventadas na seção 2.2 (situação de 28 frases, categorias de 10, prioridade de 7, "confirma" de 16); seções 2.1 e 2.2 em 12 s.
 - **Execução (15/11/2026, 12h15–12h19).** 4 min 11 s de relógio, 35 s na célula, 5,1 s no texto e nas regras, pico de 5,5 GiB, sem GPU; 8.797 notas. SHA-256 dos limiares e das predições conferido antes e depois; os 30 casos iguais aos da chave de leitura; nenhum texto preparado com o rótulo.
 
+## 18/11/2026: modo de apresentação (tarefa 5.14, parte 1; A-133)
+
+- **Interruptor.** `PRESENTATION = False` na 2.1. Com `True`, ou com a variável de ambiente `PRESENTATION=1` no `scripts/run_notebook.py`, o caderno não usa o banco nem refaz nenhum cálculo: mostra o que a execução normal gravou em `data/` (requisitos em Apresentação e Empacotamento, §32). Cada célula de cálculo ganhou um ramo `if PRESENTATION:`. No ramo normal, o código original ficou igual, só recuado dentro de `else:`. Quando a célula termina numa expressão exibida, a expressão vai para `_shown`, exibida na última linha, com a mesma saída. O texto dos SQL não muda.
+- **Única mudança no modo normal:** a gravação de contagens, só agregados, em `data/apresentacao/` (fora do Git): fluxograma da coorte, divisão treino/teste, discordâncias da QP2 e as três tabelas da classificação por regras.
+- **O que não roda no modo de apresentação:**
+  - Seção 2.3: só o fluxograma e a divisão, lidos das contagens.
+  - Busca, retreino, modelo mascarado, avaliação no teste (A-129, A-137), os dois *bootstraps*, a montagem das matrizes da explicabilidade, a nota decisiva e a QP2 (que leem notas).
+  - Ajuste fino: até o teste único de 23/11/2026 (A-148).
+- **O que é lido do disco:** escolhas, limiares, perdas da 3.1 (`cv_losses.json` e `final_losses.json`), medidas do teste, *bootstrap*, sensibilidade, importância pelo SHAP e pela permutação.
+- **O que não aparece:** os gráficos de dependência do SHAP, por terem um ponto por paciente (A-137).
+- **Conferências.** As de SHA-256 rodam de novo, porque só leem arquivos. As de vazamento mostram a linha "ok" que a execução normal real imprimiu em `logs/execucao_final.out` (5.14, parte 2), copiada do log, com a data do arquivo; sem a linha, a célula avisa "SEM REGISTRO". As regras 5 e 6 dentro da validação cruzada não imprimem linha própria (`check` só interrompe a execução quando uma regra falha). Por isso, o registro delas é indireto: a célula da validação cruzada terminou sem erro.
+
 ## 18/11/2026: nome de variável que escondia o `text` do SQLAlchemy (tarefa 5.14)
 
 - **Erro.** As células do retreino final (3.1) e da avaliação única no teste (3.2) criavam a variável `text = text_matrix(...)`, que substitui a função `text` do SQLAlchemy usada por `read_sql`. Numa execução completa de uma vez, a classificação por regras da QP2 (3.3) parava com `TypeError: 'DataFrame' object is not callable`. Visto em 18/11/2026, na execução da versão da `master` (cópia em `../sepsis-prediction-base`). Antes não aparecia, porque a QP2 sempre rodou com `--from`, que pula as duas células.
