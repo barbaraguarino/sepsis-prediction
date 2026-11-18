@@ -110,6 +110,12 @@ Execução dos seis ajustes, das representações fora da dobra, da busca, do li
 FINETUNE=1 nohup setsid .venv/bin/python scripts/run_notebook.py --from "**Modelo com ajuste fino" --with-data --save-outputs --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/finetune.out 2>&1 &
 ```
 
+Variante B1 do ajuste fino, "nota de risco" (FBERT de QIN et al., 2021; A-147 e A-148): os seis ajustes refeitos com as mesmas regras, agora guardando a camada de classificação, o escore do texto por paciente, a busca, o limiar e o retreino. Só treina com `FINETUNE_B1=1` e grava em `data/finetune_b1/` e `data/runs/finetune_b1/`; os arquivos da variante A (e a cópia congelada em `data/runs/finetune/aprovado_18-11/`) não são tocados. Roda **a partir de outra cópia de trabalho** (`../sepsis-prediction-b1`, `git worktree` sem branch, com `data` e `logs` como atalhos para os desta pasta), para deixar o caderno e o branch deste checkout livres. Estimativa: cerca de 59 h de GPU (54 h de treino e 5 h de representações, como na variante A) mais cerca de 10 min de CPU (dados e busca, medidos no ensaio de 18/11/2026); pico de 5,8 GiB de memória na parte da CPU, mais a do CUDA; cerca de 3 GiB de disco no fim, até 7 GiB no pico. O andamento fica em `logs/finetune_b1.log` e `logs/search_finetune_b1.log`. **Trava de prazo (A-148):** o `timeout` encerra o processo em 23/11/2026, às 12h00, e a célula recusa começar ou continuar depois disso; só com `data/runs/finetune_b1/b1_done.json` a B1 conta como terminada. O mesmo comando retoma de onde parou. Da raiz da cópia de trabalho:
+
+```bash
+FINETUNE_B1=1 nohup setsid timeout --signal=INT --kill-after=120 $(( $(date -d '2026-11-23 12:00' +%s) - $(date +%s) )) ../sepsis-prediction/.venv/bin/python scripts/run_notebook.py --from "**Variante B1" --with-data --save-outputs --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/finetune_b1.out 2>&1 &
+```
+
 Avaliação única no teste do modelo com ajuste fino e relato do δ_ft, só depois da conferência da busca, do limiar e do retreino. Lê as representações e o modelo do disco e não regrava as predições se elas já existirem (A-129). Tempo ainda não medido; o *bootstrap* tem 3 modelos em vez dos 5 da 5.11:
 
 ```bash
