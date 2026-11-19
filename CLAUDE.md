@@ -122,6 +122,18 @@ Avaliação única no teste do modelo com ajuste fino e relato do δ_ft, só dep
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Avaliação única no teste do modelo com ajuste fino" --with-data --save-outputs --stop-at "### 3.4" > logs/finetune_teste.out 2>&1
 ```
 
+Execução normal do caderno inteiro, sem GPU, até antes da avaliação no teste do modelo com ajuste fino, de uma só vez, da raiz do projeto. Grava as contagens do modo de apresentação em `data/apresentacao/` (só agregados) e regrava `data/runs/` e `data/qp2/` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). Refaz a predição do teste só para conferir, sem regravar (A-129): é um uso do teste, registrado na Operação §18. Testada em 18/11/2026 (5.14, parte 1, log `logs/branch_normal.out`): 2 h 8 min, com a variante B1 treinando ao mesmo tempo, que dobra o tempo das células pesadas; memória disponível sempre acima de 2,6 GiB. Na execução final (5.14, parte 2), o log precisa ser `logs/execucao_final.out`, de onde o modo de apresentação lê os registros das conferências:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+```
+
+Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco, sem GPU e sem internet: o caderno inteiro, lendo tudo do disco, sem refazer a predição do teste. No DataSpell, `PRESENTATION = True` na 2.1. Por script, da raiz do projeto; `CHECKS_LOG` (caminho relativo à raiz) aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 18/11/2026 com o log da execução acima: 13 s, 78 células, nenhuma acima de 3 s, 25 registros de conferência lidos do log e 6 conferências de SHA-256 ao vivo:
+
+```bash
+CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/branch_normal.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
+```
+
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
 
 Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2); na 3.3, a regra 5 nas matrizes do teste e as regras 6 e 7 como "nenhum ajuste" e "arquivos do teste iguais ao SHA-256". A célula da avaliação única no teste não regrava as predições: se elas existem, só confere que são idênticas (A-129). A execução completa leva cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
