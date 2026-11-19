@@ -251,6 +251,7 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **O que é lido do disco:** escolhas, limiares, perdas da 3.1 (`cv_losses.json` e `final_losses.json`), medidas do teste, *bootstrap*, sensibilidade, importância pelo SHAP e pela permutação.
 - **O que não aparece:** os gráficos de dependência do SHAP, por terem um ponto por paciente (A-137).
 - **Conferências.** As de SHA-256 rodam de novo, porque só leem arquivos. As de vazamento mostram a linha "ok" que a execução normal real imprimiu em `logs/execucao_final.out` (5.14, parte 2), copiada do log, com a data do arquivo; sem a linha, a célula avisa "SEM REGISTRO". As regras 5 e 6 dentro da validação cruzada não imprimem linha própria (`check` só interrompe a execução quando uma regra falha). Por isso, o registro delas é indireto: a célula da validação cruzada terminou sem erro.
+- **Caminho do log (corrigido em 18/11/2026, no primeiro teste).** O processo do caderno roda de dentro de `notebooks/`, e um `CHECKS_LOG` relativo não era encontrado: as 25 conferências apareciam como "SEM REGISTRO" (do lado seguro: nenhuma era dada como feita). Agora o caminho é relativo à raiz do projeto (`ROOT`), como o resto do caderno; só o modo de apresentação lê esse arquivo.
 
 ## 18/11/2026: nome de variável que escondia o `text` do SQLAlchemy (tarefa 5.14)
 
