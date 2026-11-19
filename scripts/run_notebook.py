@@ -19,6 +19,12 @@ Com --save-outputs, a saída das células do título --from até --stop-at (o qu
 expressão e os gráficos) é gravada no próprio caderno, no lugar da saída anterior dessas células. As demais
 células não mudam. Só use em seções cuja saída mostra apenas agregados e gráficos.
 
+Com --no-save-from (só junto com --save-outputs), as células a partir desse título continuam rodando, mas a saída
+delas no caderno fica como estava. Serve à execução final (5.14, parte 2), que grava o caderno inteiro sem as saídas
+do ajuste fino, que só entram depois do teste único de 23/11/2026:
+    python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" \
+        --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+
 Serve para a execução longa das representações das notas (§13, "Execução em segundo plano"): o processo
 não depende do DataSpell e pode ser retomado rodando o mesmo comando. As células são as do próprio
 notebooks/estudo.ipynb, sem cópia de código. Sem --save-outputs, nada do que as células devolvem é impresso:
@@ -46,6 +52,8 @@ parser.add_argument("--from", dest="start_at", help="início do título de markd
 parser.add_argument("--with-data", action="store_true", help="com --from: roda também a seção 2.3")
 parser.add_argument("--save-outputs", action="store_true",
                     help="grava no caderno a saída das células de --from até --stop-at")
+parser.add_argument("--no-save-from", help="com --save-outputs: início do título de markdown a partir do qual a "
+                                           "saída das células não é gravada (as células continuam rodando)")
 args = parser.parse_args()
 if args.with_data and not args.start_at:
     parser.error("--with-data só vale junto com --from")
@@ -53,6 +61,8 @@ if not args.stop_at and not args.start_at:
     parser.error("sem --stop-at, use --from")
 if args.save_outputs and not args.start_at:
     parser.error("--save-outputs só vale junto com --from")
+if args.no_save_from and not args.save_outputs:
+    parser.error("--no-save-from só vale junto com --save-outputs")
 
 if args.save_outputs:
     os.environ["MPLBACKEND"] = "Agg"
@@ -110,6 +120,7 @@ namespace = {"__name__": "__main__"}
 start = time.perf_counter()
 skip_from = "### 2.4" if args.with_data else "### 2.3"
 skipping, found = False, args.start_at is None
+no_save = False
 saved = {}
 for i, cell in enumerate(cells):
     source = "".join(cell["source"]).lstrip()
@@ -120,10 +131,12 @@ for i, cell in enumerate(cells):
             skipping, found = False, True
         if args.stop_at and source.startswith(args.stop_at) and found:
             break
+        if args.no_save_from and source.startswith(args.no_save_from) and found:
+            no_save = True
     if cell["cell_type"] != "code" or skipping:
         continue
     t = time.perf_counter()
-    capture = args.save_outputs and found
+    capture = args.save_outputs and found and not no_save
     outputs = run_cell(source, f"<célula {i}>", namespace, capture)
     if capture:
         saved[i] = (cell["source"], outputs)
@@ -133,6 +146,8 @@ else:
         sys.exit(f"título {args.start_at!r} não encontrado")
     if args.stop_at:
         sys.exit(f"título {args.stop_at!r} não encontrado")
+if args.no_save_from and not no_save:
+    sys.exit(f"título {args.no_save_from!r} não encontrado: saídas não gravadas")
 if saved:
     # Relê o caderno do disco: só as saídas das células executadas mudam, mesmo que o código tenha sido salvo antes.
     notebook = json.loads(notebook_path.read_text(encoding="utf-8"))
