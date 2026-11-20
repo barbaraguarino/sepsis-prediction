@@ -12,6 +12,7 @@ Este repositório guarda só o código e o notebook. Os documentos do estudo (De
 - Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
 - `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
 - `scripts/run_notebook.py`: executa as células do caderno fora do kernel, em segundo plano (representações das notas, §13).
+- `scripts/check_text_only.py`: confere que uma mudança no caderno só mexeu em texto (código, saídas e ordem das células iguais aos da referência), sem executá-lo (7.3).
 - `requirements.txt`: versões fixadas das bibliotecas.
 - `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
 
@@ -138,6 +139,12 @@ Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco,
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/branch_normal.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
+```
+
+Conferência de que uma mudança no caderno só mexeu em texto (7.3): compara com a `origin/master` (ou outra referência dada) a árvore de sintaxe do código, as saídas e a ordem das células, sem executar o caderno (segundos), da raiz do projeto:
+
+```bash
+python3 scripts/check_text_only.py origin/master
 ```
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
