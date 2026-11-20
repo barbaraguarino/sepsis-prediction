@@ -25,7 +25,7 @@ Predição de sepse de início hospitalar no MIMIC-III: XGBoost só com dados es
 
 ### Descrição dos dados
 
-**Origem e versão.** MIMIC-III (*Medical Information Mart for Intensive Care III*), versão 1.4 (JOHNSON; POLLARD; MARK, 2016): dados desidentificados de pacientes internados em unidades de cuidados críticos do Beth Israel Deaconess Medical Center, em Boston (EUA), entre 2001 e 2012 (JOHNSON et al., 2016). A base reúne, nos mesmos pacientes, dados estruturados e notas clínicas em texto livre, que são as duas fontes comparadas no estudo. Foi instalada localmente no PostgreSQL, com os conceitos derivados do mimic-code (seção [Como reproduzir](#como-reproduzir)).
+**Origem e versão.** MIMIC-III (*Medical Information Mart for Intensive Care III*), versão 1.4 (JOHNSON; POLLARD; MARK, 2016b): dados desidentificados de pacientes internados em unidades de cuidados críticos do Beth Israel Deaconess Medical Center, em Boston (EUA), entre 2001 e 2012 (JOHNSON et al., 2016a). A base reúne, nos mesmos pacientes, dados estruturados e notas clínicas em texto livre, que são as duas fontes comparadas no estudo. Foi instalada localmente no PostgreSQL, com os conceitos derivados do mimic-code (seção [Como reproduzir](#como-reproduzir)).
 
 **Unidade e população.** A unidade de análise é o paciente, representado pela internação hospitalar que contém a sua primeira passagem pela UTI: uma linha, uma predição e uma contagem por paciente. O tempo zero ($t_0$) é a admissão hospitalar, e a predição é feita ao fim das primeiras 48 horas da internação ($t_0 + 48$ h).
 
@@ -54,7 +54,7 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 ### Etapas de preparação dos dados ou pré-processamento
 
 1. **Extração em SQL**, só de leitura, com os critérios 1 a 4; o resto é feito em pandas, nas células do caderno.
-2. **Idade** em anos completos; as idades desidentificadas, acima de 89 anos, passam a valer 90 (JOHNSON et al., 2016).
+2. **Idade** em anos completos; as idades desidentificadas, acima de 89 anos, passam a valer 90 (JOHNSON et al., 2016a).
 3. **Rótulo e critério 5**: episódios de infecção suspeita, SOFA hora a hora e subida de 2 pontos, com as convenções do mimic-code.
 4. **Variáveis estruturadas**: pior valor de cada uma na janela; valores impossíveis viram ausentes pelos limites dos scripts do mimic-code; valores ausentes ficam ausentes nos XGBoost, que os tratam de forma nativa.
 5. **Notas**: as que ficaram disponíveis dentro da janela, sem as marcadas como erro; as sentenças com "sepsis" ou "septic" são removidas, para o texto não entregar o rótulo (WANG et al., 2022); as categorias de nota entram por cobertura de pelo menos 5% dos pacientes, calculada só no treino.
@@ -64,7 +64,7 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 
 ### Link para a versão disponibilizada do dataset
 
-MIMIC-III Clinical Database, versão 1.4, no PhysioNet: <https://doi.org/10.13026/C2XW26> (JOHNSON; POLLARD; MARK, 2016).
+MIMIC-III Clinical Database, versão 1.4, no PhysioNet: <https://doi.org/10.13026/C2XW26> (JOHNSON; POLLARD; MARK, 2016b).
 
 > **Acesso.** A base é de acesso restrito: exige credenciamento no PhysioNet e a assinatura do termo de uso, que proíbe compartilhar os dados e tentar identificar pacientes (PHYSIONET, 2026). **Nenhum dado do MIMIC-III está neste repositório**: nem tabelas, nem notas, nem predições por paciente; as saídas gravadas do caderno mostram só agregados.
 
@@ -313,9 +313,9 @@ COLLINS, G. S. et al. TRIPOD+AI statement: updated guidance for reporting clinic
 
 GINESTRA, J. C. et al. Hospital-onset sepsis warrants expanded investigation and consideration as a unique clinical entity. *Chest*, v. 165, n. 6, p. 1421-1430, jun. 2024. DOI: 10.1016/j.chest.2024.01.028.
 
-JOHNSON, A. E. W. et al. MIMIC-III, a freely accessible critical care database. *Scientific Data*, v. 3, 160035, maio 2016. DOI: 10.1038/sdata.2016.35.
+JOHNSON, A. E. W. et al. MIMIC-III, a freely accessible critical care database. *Scientific Data*, v. 3, 160035, maio 2016a. DOI: 10.1038/sdata.2016.35.
 
-JOHNSON, A.; POLLARD, T.; MARK, R. *MIMIC-III Clinical Database*. Versão 1.4. PhysioNet, 2016. DOI: 10.13026/C2XW26.
+JOHNSON, A.; POLLARD, T.; MARK, R. *MIMIC-III Clinical Database*. Versão 1.4. PhysioNet, 2016b. DOI: 10.13026/C2XW26.
 
 MARKWART, R. et al. Epidemiology and burden of sepsis acquired in hospitals and intensive care units: a systematic review and meta-analysis. *Intensive Care Medicine*, v. 46, n. 8, p. 1536-1551, ago. 2020. DOI: 10.1007/s00134-020-06106-2.
 
