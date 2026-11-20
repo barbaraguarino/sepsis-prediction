@@ -312,5 +312,5 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
   - A obra original do XGBoost não está na lista congelada: a formulação do algoritmo no README fica sem citação.
   - Forma da citação no texto: caixa alta, como nos documentos; a forma final segue o modelo do professor (Apresentação §27).
   - A Análise (v0.2) ainda marca a Tabela 1 como pendente, mas o caderno já tem a saída (5.14, parte 3); o README não usa a Tabela 1.
-  - Os comandos criam arquivos em `logs/`, que é ignorada pelo Git: quem clonar precisa criar a pasta antes (7.4).
+  - Os comandos criam arquivos em `logs/`, que é ignorada pelo Git: quem clonar precisa criar a pasta antes (7.4). **Resolvida** em 20/11/2026 no README (commit `34f848c`): passo `mkdir -p logs` em "Como reproduzir", antes do primeiro comando que grava em `logs/`.
   - Trabalhos futuros além da validação externa: a definir no artigo.
