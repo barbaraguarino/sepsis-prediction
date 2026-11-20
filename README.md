@@ -243,7 +243,11 @@ O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $
 
 ## Como reproduzir
 
-**Pré-requisitos.** Acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), com a base instalada localmente no PostgreSQL, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL` (padrão: `postgresql+psycopg2:///mimic`). Ambiente usado no estudo: Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT. Toda a execução é local, sem serviços de nuvem. As saídas que o caderno grava em `data/` e `logs/` ficam fora do Git.
+**Pré-requisitos.** Acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), com a base instalada localmente no PostgreSQL, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL` (padrão: `postgresql+psycopg2:///mimic`); a senha do banco, se houver, fica nessa variável, fora do repositório. Ambiente usado no estudo: Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT. Toda a execução é local, sem serviços de nuvem. As saídas que o caderno grava em `data/` e `logs/` ficam fora do Git.
+
+**O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe redistribuir os dados (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
+
+**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O PDF do artigo fica em `artigo/artigo.pdf` [a preencher depois da entrega do artigo, 04/12/2026]. Os resultados relatados correspondem ao *commit* [a preencher depois do teste único de 23/11/2026], o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
@@ -283,7 +287,7 @@ Os scripts só leem o schema `mimiciii` (os dados do MIMIC-III v1.4) e gravam em
 
 ### 3. Execução do caderno
 
-**No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU) e as grava em `data/`; a busca de hiperparâmetros e os retreinos levaram cerca de 3 h 25 min de máquina. As duas etapas retomam de onde pararam.
+**No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU; estimadas em 19,6 a 21,3 h só na CPU) e as grava em `data/`; as representações das notas mascaradas (análise de sensibilidade) levaram mais 3 h 33 min na GPU, e a busca de hiperparâmetros e os retreinos, cerca de 3 h 25 min de máquina. As representações das notas e a busca retomam de onde pararam. Tempo total de uma execução desde o início: [a preencher depois do teste único de 23/11/2026].
 
 **Pasta dos logs.** Os comandos abaixo gravam o andamento em `logs/`, que fica fora do Git e, por isso, não vem com o repositório. Crie a pasta uma vez, da raiz do repositório:
 

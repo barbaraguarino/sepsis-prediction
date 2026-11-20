@@ -138,7 +138,7 @@ CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Estat
 Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco, sem GPU e sem internet: o caderno inteiro, lendo tudo do disco, sem refazer a predição do teste. No DataSpell, `PRESENTATION = True` na 2.1. Por script, da raiz do projeto; `CHECKS_LOG` (caminho relativo à raiz) aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 18/11/2026 com o log da execução acima: 13 s, 78 células, nenhuma acima de 3 s, 25 registros de conferência lidos do log e 6 conferências de SHA-256 ao vivo; em 20/11/2026, com as células da estatística descritiva e o log `logs/execucao_final.out`: 17 s, 84 células, uma acima de 3 s (4 s, com a B1 treinando):
 
 ```bash
-CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/branch_normal.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
+CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
 ```
 
 Conferência de que uma mudança no caderno só mexeu em texto (7.3): compara com a `origin/master` (ou outra referência dada) a árvore de sintaxe do código, as saídas e a ordem das células, sem executar o caderno (segundos), da raiz do projeto:

@@ -307,10 +307,16 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Citações.** Só da lista congelada (`Referências.md`) e da exceção A-146 (ALSENTZER et al., 2019; PHYSIONET, 2026). As duas da A-146 não têm entrada completa no `Referências.md` e ficam marcadas como pendentes no README. A lista em ABNT foi montada a partir das entradas do `Referências.md`, sem dado novo.
 - **Pendências encontradas, sem correção.**
   - A Apresentação e Empacotamento (§26) diz que o README não tem seções extras além das Referências; "Como reproduzir" entrou a pedido da autora (20/11/2026).
-  - A mesma seção pede que o README aponte para o PDF do artigo, que ainda não existe.
-  - O comando do modo de apresentação no `CLAUDE.md` usa `CHECKS_LOG=logs/branch_normal.out` (log de 18/11/2026); o teste de 20/11/2026 e o README usam `logs/execucao_final.out`.
+  - A mesma seção pede que o README aponte para o PDF do artigo, que ainda não existe. Em 20/11/2026 (7.4), o README passou a indicar o caminho `artigo/artigo.pdf`, marcado para depois da entrega do artigo (04/12/2026).
+  - O comando do modo de apresentação no `CLAUDE.md` usa `CHECKS_LOG=logs/branch_normal.out` (log de 18/11/2026); o teste de 20/11/2026 e o README usam `logs/execucao_final.out`. **Resolvida** em 20/11/2026 (7.4): o `CLAUDE.md` passou a usar `logs/execucao_final.out`, o padrão do caderno desde o commit `b9e1cf6`; o `branch_normal.out` vinha do commit `92aef42`, do teste de 18/11/2026.
   - A obra original do XGBoost não está na lista congelada: a formulação do algoritmo no README fica sem citação.
   - Forma da citação no texto: caixa alta, como nos documentos; a forma final segue o modelo do professor (Apresentação §27).
   - A Análise (v0.2) ainda marca a Tabela 1 como pendente, mas o caderno já tem a saída (5.14, parte 3); o README não usa a Tabela 1.
   - Os comandos criam arquivos em `logs/`, que é ignorada pelo Git: quem clonar precisa criar a pasta antes (7.4). **Resolvida** em 20/11/2026 no README (commit `34f848c`): passo `mkdir -p logs` em "Como reproduzir", antes do primeiro comando que grava em `logs/`.
   - Trabalhos futuros além da validação externa: a definir no artigo.
+
+## 20/11/2026: pacote de replicação (tarefa 7.4, parte 1)
+
+- **O que mudou.** O `LICENSE` (MIT, decisão da autora); no `CLAUDE.md`, o `CHECKS_LOG` do comando do modo de apresentação; no README, em "Como reproduzir", a senha do banco na variável `MIMIC_DB_URL`, o que não vem no repositório, a licença, o caminho do PDF do artigo, o *commit* dos resultados e os tempos das representações. Nenhuma execução do caderno, nenhum uso do teste.
+- **Origem dos números novos do README.** 19,6 a 21,3 h só na CPU → Operação do Estudo, registro de 29/10/2026 (5.7, parte 1); 3 h 33 min das representações mascaradas → Operação do Estudo, registro de 14/11/2026 (A-125). Os 3 h 50 min (Operação, 09 e 11/11/2026: 3 h 47 min de cálculo, mais cerca de 5 min de preparo) e os 3 h 25 min (`CLAUDE.md`, 13/11/2026) já estavam no README.
+- **Depois do teste único (23/11/2026).** O *commit* dos resultados (o último que grava saídas no caderno) e o tempo total de uma execução desde o início ficam como "[a preencher …]" no README.
