@@ -285,6 +285,12 @@ Os scripts só leem o schema `mimiciii` (os dados do MIMIC-III v1.4) e gravam em
 
 **No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU) e as grava em `data/`; a busca de hiperparâmetros e os retreinos levaram cerca de 3 h 25 min de máquina. As duas etapas retomam de onde pararam.
 
+**Pasta dos logs.** Os comandos abaixo gravam o andamento em `logs/`, que fica fora do Git e, por isso, não vem com o repositório. Crie a pasta uma vez, da raiz do repositório:
+
+```bash
+mkdir -p logs
+```
+
 **Execução normal, por script**, sem GPU, até antes da avaliação no teste do modelo com ajuste fino, da raiz do repositório. Executada em 19/11/2026 em 1 h 56 min, com as representações já em disco; o log em `logs/execucao_final.out` é lido depois pelo modo de apresentação:
 
 ```bash
