@@ -155,6 +155,92 @@ Na regressão logística, `C` (o inverso da força da regularização) foi escol
 - **Secundárias:** AUROC, a área sob a curva ROC; no limiar, sensibilidade, especificidade, precisão (valor preditivo positivo, VPP), F1 e acurácia, mais a matriz de confusão; calibração pelo *Brier Score* e pela curva de calibração suavizada (LOWESS).
 - Todas no conjunto de teste, com intervalo de confiança de 95% do mesmo *bootstrap* pareado.
 
+## Avaliação
+
+### Amostras usadas para treinamento, validação e teste
+
+*Tabela 2 — Conjuntos de dados.*
+
+| Conjunto | Pacientes | Com HOS | Prevalência | Uso |
+|---|---|---|---|---|
+| Treino | 15.872 | 1.418 | 8,93% | Busca de hiperparâmetros e limiar (validação cruzada de 5 dobras) e retreino final |
+| Validação | as 5 dobras do treino | — | — | Em cada rodada, o modelo treina em 4 dobras e é avaliado na quinta; as predições fora da dobra cobrem cada paciente do treino uma vez |
+| Teste | 3.968 | 354 | 8,92% | Avaliação única dos modelos congelados |
+
+Fonte: elaboração própria; saída do caderno (seção 2.3.10); Análise e Interpretação do Estudo.
+
+**Protocolo experimental.** Os dois XGBoost e a regressão logística passaram pela mesma busca, nas mesmas dobras, com a mesma regra de limiar; os modelos escolhidos foram retreinados no treino inteiro, congelados com SHA-256 (uma impressão digital dos arquivos, que muda se qualquer byte mudar) e avaliados uma única vez no teste. As sete regras de vazamento passaram sem violação em todas as execuções.
+
+### Medidas de desempenho
+
+**Na validação cruzada** (média ± desvio-padrão nas 5 dobras, com a combinação escolhida): AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística.
+
+**No conjunto de teste** (3.968 pacientes, 354 com HOS), com intervalo de confiança de 95% (IC 95%) do *bootstrap*:
+
+*Tabela 3 — Métricas sem limiar no teste.*
+
+| Modelo | AUPRC (IC 95%) | AUROC (IC 95%) | *Brier Score* (IC 95%) |
+|---|---|---|---|
+| XGBoost só estruturado | 0,219 (0,191–0,257) | 0,729 (0,702–0,756) | 0,076 (0,075–0,078) |
+| XGBoost combinado | 0,273 (0,237–0,318) | 0,767 (0,741–0,792) | 0,075 (0,072–0,077) |
+| Combinado com mascaramento de antibiótico e cultura (descritivo) | 0,271 (0,234–0,316) | 0,761 (0,736–0,786) | 0,075 (0,073–0,077) |
+| Regressão logística (referência) | 0,181 (0,157–0,217) | 0,681 (0,652–0,709) | 0,078 (0,077–0,079) |
+| qSOFA (referência) | 0,101 (0,094–0,111) | 0,547 (0,517–0,577) | — |
+| Combinado com ajuste fino (exploratório) | [a preencher depois do teste único de 23/11/2026] | [a preencher depois do teste único de 23/11/2026] | [a preencher depois do teste único de 23/11/2026] |
+
+Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.1).
+
+*Tabela 4 — Métricas no limiar de decisão, no teste.* O limiar foi escolhido no treino e não foi recalculado no teste.
+
+| Modelo | Limiar | Sensibilidade | Especificidade | VPP | F1 | Acurácia | VP / FP / FN / VN |
+|---|---|---|---|---|---|---|---|
+| XGBoost só estruturado | 0,0619 | 0,794 (0,751–0,836) | 0,518 (0,501–0,534) | 0,139 (0,131–0,146) | 0,236 (0,224–0,249) | 0,543 (0,527–0,558) | 281 / 1.742 / 73 / 1.872 |
+| XGBoost combinado | 0,0338 | 0,816 (0,777–0,856) | 0,563 (0,547–0,579) | 0,155 (0,147–0,163) | 0,260 (0,247–0,273) | 0,586 (0,571–0,601) | 289 / 1.578 / 65 / 2.036 |
+| Combinado com mascaramento | 0,0342 | 0,805 (0,763–0,845) | 0,562 (0,546–0,578) | 0,153 (0,144–0,161) | 0,257 (0,243–0,269) | 0,584 (0,569–0,599) | 285 / 1.582 / 69 / 2.032 |
+| Regressão logística | 0,0684 | 0,780 (0,737–0,822) | 0,451 (0,435–0,467) | 0,122 (0,115–0,129) | 0,211 (0,199–0,222) | 0,480 (0,465–0,495) | 276 / 1.984 / 78 / 1.630 |
+| qSOFA | ≥ 2 critérios | 0,718 (0,669–0,766) | 0,342 (0,327–0,358) | 0,097 (0,090–0,103) | 0,170 (0,159–0,181) | 0,376 (0,361–0,390) | 254 / 2.377 / 100 / 1.237 |
+| Combinado com ajuste fino (exploratório) | [a preencher depois do teste único de 23/11/2026] | | | | | | |
+
+VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.2).
+
+**Teste da hipótese da QP1.** $\delta = 0{,}0542$ (IC 95%: 0,0149–0,0935); valor-p bicaudal do *bootstrap* de 0,0076. O intervalo fica inteiro acima de zero, e **$H_0$ é rejeitada**: neste conjunto de teste, as notas clínicas aumentam a AUPRC.
+
+**Gráficos.** As curvas de perda por iteração estão na seção 3.1 do caderno; as curvas de precisão–revocação e ROC, com o limiar marcado, e as curvas de calibração, na seção 3.2.
+
+**Análises descritivas e exploratórias** (sem decisão sobre hipótese):
+
+- **Mascaramento de antibiótico e cultura** nas notas: $\delta_{masc} = 0{,}0515$ (IC 95%: 0,0123–0,0919), próximo de $\delta$; o ganho não parece depender só desses termos.
+- **Sensibilidade com $\Delta t \le 24$ h** (3.624 pacientes do teste, 305 com HOS): $\delta = 0{,}0617$ (IC 95%: 0,0172–0,1062).
+- **Explicabilidade (SHAP):** no XGBoost combinado, o texto, somado nas 768 dimensões, é a entrada de maior contribuição média (1,128 em log-odds), seguido de PaO₂ (0,188) e débito urinário (0,161). SHAP descreve o modelo, não causas no paciente.
+- **QP2:** os dois XGBoost discordam no limiar em 1.060 dos 3.968 pacientes do teste. Nos 30 casos sorteados, classificados por regras, sem leitura humana, as categorias mais frequentes foram, quando o texto corrige, informação clínica fora das variáveis estruturadas (7) e suspeita clínica documentada (6) e, quando o texto introduz erro, suspeita não confirmada (12).
+- **Ajuste fino** (exploratório): $\delta_{ft} = AUPRC_{comb,ft} - AUPRC_{comb}$ e $AUPRC_{comb,ft} - AUPRC_{est}$: [a preencher depois do teste único de 23/11/2026].
+
+### Interpretação
+
+O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $\delta$ vai de 0,015 a 0,094. No limiar, com sensibilidade próxima de 0,80 nos dois modelos, o combinado gera 1.578 falsos positivos, contra 1.742 do estruturado, e o VPP passa de 0,139 para 0,155; nos dois, a maior parte dos alertas seria falso positivo. Na AUROC, métrica secundária aqui e principal nos estudos com notas e dados estruturados, o ganho (0,729 para 0,767) vai na mesma direção do relatado por AMROLLAHI et al. (2020) e por WANG et al. (2022), e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho. A comparação não é direta: os outros estudos fazem predições horárias a partir da UTI, com outros desfechos e horizontes.
+
+### Ameaças à validade e limitações
+
+- **Conclusão:** com 354 positivos no teste, a diferença foi detectada, mas a sua magnitude é imprecisa; o intervalo não cobre a variação da divisão entre treino e teste.
+- **Construto:** o rótulo é uma aproximação retrospectiva da sepse; o mascaramento do rótulo e o de antibiótico e cultura são incompletos (abreviações não foram mascaradas); o resultado vale para a representação adotada (ClinicalBERT pré-treinado e médias); as categorias da QP2 são aproximações lexicais, sem leitura humana.
+- **Interna:** o ClinicalBERT viu, no pré-treino, as notas dos pacientes do teste, sem os rótulos; o código não foi revisado por outra pessoa.
+- **Externa:** um único hospital, de 2001 a 2012, só com validação interna, numa população delimitada pelas exclusões.
+- **Desvios do plano**, declarados na Operação do Estudo: o mascaramento foi decidido depois da busca e antes do teste, só pelas horas, e a leitura humana dos casos da QP2 foi substituída pela classificação por regras.
+
+## Conclusão
+
+**Resposta às perguntas de pesquisa.**
+
+- **QP1:** nesta coorte, a informação extraída das notas clínicas tem valor incremental em relação aos dados estruturados na predição de HOS: a AUPRC sobe de 0,219 para 0,273, com $\delta = 0{,}054$ (IC 95%: 0,015–0,094), e $H_0$ é rejeitada.
+- **QP2 (exploratória):** quando o texto corrige o modelo, predominam informação clínica fora das variáveis estruturadas e suspeita clínica documentada; quando introduz erro, predomina a suspeita não confirmada. São hipóteses sobre o tipo de informação que o texto acrescenta, não conclusões.
+- **Ajuste fino (exploratório):** [a preencher depois do teste único de 23/11/2026].
+
+**Principais contribuições.** A avaliação do valor incremental das notas para a HOS como entidade própria, com o tempo contado da admissão hospitalar e uma única predição ao fim das primeiras 48 horas, o que não foi encontrado na literatura revisada; um protocolo com o teste usado uma única vez, testes automáticos de vazamento e comparação pareada; e a caracterização, por regras, dos casos em que o texto muda a predição.
+
+**Implicações práticas.** O estudo mede desempenho retrospectivo, não efetividade clínica: significância estatística não equivale a relevância clínica, e o efeito dos alertas sobre o cuidado não foi avaliado. Com sensibilidade próxima de 0,80, a maior parte dos alertas seria falso positivo, o que pesa no uso real.
+
+**Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. [Demais trabalhos futuros: a definir no artigo.]
+
 ## Conceitos do mimic-code (`mimiciii_derived`)
 
 O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL (decisão D8). Os scripts não são copiados para este repositório; fica registrado só o commit usado.
