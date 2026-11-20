@@ -286,3 +286,31 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
   - A célula das funções da modelagem (2.2) e a das funções da estatística descritiva (2.2) não têm saída gravada, embora rodem conferências: os "ok" delas não aparecem no caderno. Os quadros dizem isso.
   - O nome `MODEL_DIR` é reaproveitado: na 2.2 é a pasta do ClinicalBERT, e no retreino final (3.1) passa a ser a pasta dos modelos XGBoost (`data/runs/models/`). Hoje não causa erro, porque o ClinicalBERT já foi carregado antes, mas confunde quem lê.
   - Os gráficos de dependência do SHAP (3.3), com um ponto por paciente, continuam gravados no caderno. A decisão de mantê-los no caderno público fica para a 7.6.
+
+## 20/11/2026: rascunho do README (tarefa 7.2)
+
+- **O que mudou.** Só o `README.md`: as seções obrigatórias do professor, com os nomes e a ordem das Instruções do Projeto de Aplicação (Motivação/Objetivo; Descrição do Dataset; Modelo de aprendizado de máquina; Avaliação; Conclusão), mais "Como reproduzir" e as Referências em ABNT. A seção antiga do mimic-code passou para "Como reproduzir", com a conferência apontada para a 2.3.1 (antes, 3.1). O caderno não foi executado: nenhum uso do teste. Nenhum número foi calculado para o README.
+- **Ajuste fino.** Aparece como modelo exploratório, com as variantes A e B1, e os números como "[a preencher depois do teste único de 23/11/2026]" (Formalização, Tabelas 3 e 4, Análises exploratórias, Conclusão, Como reproduzir).
+- **Origem dos números (README → documento ou saída do caderno).** "Análise" é a Análise e Interpretação do Estudo, v0.2; as seções do caderno são as da `master` (commit `3964d8f`).
+  - Fluxograma (Tabela 1: 46.520, 46.476/44, 38.508/7.968, 33.183/5.325, 29.773/3.410, 19.840/9.933) → caderno, 2.3.8 (Fluxograma da coorte); 46.520 e 19.840 também na Análise §22.
+  - 1.772 com HOS e 8,93% na coorte → Análise §21, parte 1.
+  - Treino 15.872 / 1.418 / 8,93% e teste 3.968 / 354 / 8,92% (Tabela 2) → caderno, 2.3.10 (prevalências 0,0893 e 0,0892); Análise §21.
+  - AUPRC da validação cruzada (0,231 ± 0,024; 0,306 ± 0,022; 0,186 ± 0,011) e combinações escolhidas (37, 5, `C` = 0,01) → caderno, 3.1 (Escolha da combinação); Análise §21.
+  - Tabela 3 (AUPRC, AUROC e *Brier* com IC 95%) → Análise, Tabela 21.1; caderno, 3.4.
+  - Tabela 4 (limiares, métricas no limiar com IC 95% e VP/FP/FN/VN) → Análise, Tabela 21.2; caderno, 3.4 (métricas).
+  - δ = 0,0542 (0,0149–0,0935), p = 0,0076; δ_masc = 0,0515 (0,0123–0,0919); Δt ≤ 24 h com 3.624 / 305 e δ = 0,0617 (0,0172–0,1062) → caderno, 3.4; Análise §23.
+  - SHAP do combinado (texto 1,128; PaO₂ 0,188; débito urinário 0,161) → Análise §23 (`shap_global.csv`; saída da 3.3).
+  - QP2 (1.060 discordâncias; categorias 7, 6 e 12 nos 30 casos) → Análise §23 (saída da 3.3).
+  - Interpretação (δ 0,015–0,094; 1.578 × 1.742 falsos positivos; VPP 0,139 → 0,155; AUROC 0,729 → 0,767) e Conclusão (0,219 → 0,273; δ = 0,054) → Análise §24.
+  - Prevalência de referência de cerca de 5,7% (MARKWART et al., 2020) → Análise §24 (C1); Planejamento §11.
+- **Valores do método, não resultados** (vêm do Planejamento, não da Análise nem do caderno): 2001 a 2012 (§11); 24 h e 72 h da infecção suspeita, 48 h antes e 24 h depois no SOFA (§10); 128 *tokens*, cobertura de 5%, 768 dimensões, faixas dos hiperparâmetros, 50 combinações, grade de `C` e critérios do qSOFA (§13); 80/20, 5 dobras, semente 42 (§12); limiar com sensibilidade ≥ 0,80, B = 10.000 e percentis de 95% (§14). Ambiente (CPU, RAM, GPU, versões) → Planejamento §13. Tempos de execução (3 h 50 min, 3 h 25 min, 1 h 56 min, 17 s e 84 células, 58 a 59 h por variante do ajuste fino) → `CLAUDE.md`, seção Comandos. `MIMIC_DB_URL` e o padrão `postgresql+psycopg2:///mimic` → caderno, 2.1.
+- **Citações.** Só da lista congelada (`Referências.md`) e da exceção A-146 (ALSENTZER et al., 2019; PHYSIONET, 2026). As duas da A-146 não têm entrada completa no `Referências.md` e ficam marcadas como pendentes no README. A lista em ABNT foi montada a partir das entradas do `Referências.md`, sem dado novo.
+- **Pendências encontradas, sem correção.**
+  - A Apresentação e Empacotamento (§26) diz que o README não tem seções extras além das Referências; "Como reproduzir" entrou a pedido da autora (20/11/2026).
+  - A mesma seção pede que o README aponte para o PDF do artigo, que ainda não existe.
+  - O comando do modo de apresentação no `CLAUDE.md` usa `CHECKS_LOG=logs/branch_normal.out` (log de 18/11/2026); o teste de 20/11/2026 e o README usam `logs/execucao_final.out`.
+  - A obra original do XGBoost não está na lista congelada: a formulação do algoritmo no README fica sem citação.
+  - Forma da citação no texto: caixa alta, como nos documentos; a forma final segue o modelo do professor (Apresentação §27).
+  - A Análise (v0.2) ainda marca a Tabela 1 como pendente, mas o caderno já tem a saída (5.14, parte 3); o README não usa a Tabela 1.
+  - Os comandos criam arquivos em `logs/`, que é ignorada pelo Git: quem clonar precisa criar a pasta antes (7.4). **Resolvida** em 20/11/2026 no README (commit `34f848c`): passo `mkdir -p logs` em "Como reproduzir", antes do primeiro comando que grava em `logs/`.
+  - Trabalhos futuros além da validação externa: a definir no artigo.
