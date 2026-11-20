@@ -259,3 +259,10 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Desde quando.** A variável entrou em 14/11/2026 (commit `223572b`, 5.10). A chamada de `read_sql` depois dela entrou em 15/11/2026 (commit `843f420`, 5.12 parte 3). O erro existe na `master` desde a mescla do PR 44.
 - **Resultados.** Nenhum resultado muda. Todas as execuções com resultados gravados rodaram as células da QP2 com `--from`, sem as duas células. A segunda parte da execução de referência de 18/11/2026 também rodou com o código da `master`, sem a correção, pelo mesmo `--from`.
 - **Correção.** A variável passa a se chamar `text_X` nas duas células. Os valores não mudam.
+
+## 19 e 20/11/2026: execução final com as saídas gravadas (tarefa 5.14, parte 2)
+
+- **Comando.** O `--save-outputs` do `scripts/run_notebook.py` só vale junto com `--from`; o comando da execução normal do `CLAUDE.md` não gravava as saídas. A execução final usa `--from "## 1. Dependências"`, que roda as mesmas células da execução sem `--from`.
+- **Opção `--no-save-from`.** As células a partir do título dado continuam rodando, mas a saída delas no caderno fica como estava. Na execução final, vale a partir do "Modelo com ajuste fino": as saídas do ajuste fino só entram depois do teste único de 23/11/2026. Se o título não for encontrado, o script para sem gravar nada.
+- **Conferência das saídas.** Nenhuma saída gravada tem coluna nem valor de identificador de paciente ou de nota. Os números de 4 a 8 dígitos que coincidem com algum identificador são contagens (coorte, treino, teste, notas por categoria, réplicas do *bootstrap*). Só o gráfico de dependência do SHAP tem um ponto por paciente. As curvas PR, ROC e de calibração têm um vértice por limiar ou por paciente do teste, sem identificador.
+- **Saídas que faltam.** A Tabela 1, as ausências por variável por desfecho e por conjunto, o horizonte no teste, os pacientes sem nota por desfecho e as ausências no qSOFA não são calculados por nenhuma célula. Ficam como pendência (Análise e Interpretação do Estudo).
