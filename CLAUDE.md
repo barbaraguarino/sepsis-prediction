@@ -128,7 +128,13 @@ Execução normal do caderno inteiro, sem GPU, até antes da avaliação no test
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco, sem GPU e sem internet: o caderno inteiro, lendo tudo do disco, sem refazer a predição do teste. No DataSpell, `PRESENTATION = True` na 2.1. Por script, da raiz do projeto; `CHECKS_LOG` (caminho relativo à raiz) aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 18/11/2026 com o log da execução acima: 13 s, 78 células, nenhuma acima de 3 s, 25 registros de conferência lidos do log e 6 conferências de SHA-256 ao vivo:
+Estatística descritiva da coorte (5.14, parte 3; Planejamento §14): seções 2.1 a 2.3 e as cinco células do bloco "Estatística descritiva da coorte" da 3.2 (Tabela 1, ausentes, horizonte, pacientes sem nota e ausências no qSOFA), sem a busca, os retreinos nem a avaliação no teste. Olha o conjunto de teste, sem predição: cada execução é um uso do teste, registrado na Operação §18. Grava no caderno só agregados (regra do < 10 já aplicada) e as tabelas em `data/apresentacao/`; regrava `divisao.csv` e `fluxograma.csv` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). As células não podem usar nomes definidos só na 2.4 (`PILOT`, `RUN_DIR`), que o `--with-data` pula. Levou 6 min 8 s sem GPU em 20/11/2026 (menor memória disponível: 4,4 GiB, com a B1 treinando), da raiz do projeto:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Estatística descritiva da coorte" --with-data --save-outputs --stop-at "**Teste da hipótese da QP1" > logs/descritiva.out 2>&1
+```
+
+Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco, sem GPU e sem internet: o caderno inteiro, lendo tudo do disco, sem refazer a predição do teste. No DataSpell, `PRESENTATION = True` na 2.1. Por script, da raiz do projeto; `CHECKS_LOG` (caminho relativo à raiz) aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 18/11/2026 com o log da execução acima: 13 s, 78 células, nenhuma acima de 3 s, 25 registros de conferência lidos do log e 6 conferências de SHA-256 ao vivo; em 20/11/2026, com as células da estatística descritiva e o log `logs/execucao_final.out`: 17 s, 84 células, uma acima de 3 s (4 s, com a B1 treinando):
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/branch_normal.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
