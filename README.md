@@ -241,7 +241,21 @@ O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $
 
 **Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. [Demais trabalhos futuros: a definir no artigo.]
 
-## Conceitos do mimic-code (`mimiciii_derived`)
+## Como reproduzir
+
+**Pré-requisitos.** Acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), com a base instalada localmente no PostgreSQL, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL` (padrão: `postgresql+psycopg2:///mimic`). Ambiente usado no estudo: Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT. Toda a execução é local, sem serviços de nuvem. As saídas que o caderno grava em `data/` e `logs/` ficam fora do Git.
+
+### 1. Ambiente virtual e bibliotecas
+
+Da raiz do repositório (as versões estão fixadas em `requirements.txt`; o XGBoost vem do pacote `xgboost-cpu`):
+
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### 2. Conceitos do mimic-code (`mimiciii_derived`)
 
 O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL (decisão D8). Os scripts não são copiados para este repositório; fica registrado só o commit usado.
 
@@ -260,9 +274,30 @@ cd sql/mimic-code/mimic-iii/concepts_postgres
 psql -d mimic -X -v ON_ERROR_STOP=1 -f postgres-make-concepts.sql
 ```
 
-Os scripts só leem o schema `mimiciii` (os dados do MIMIC-III v1.4) e gravam em `mimiciii_derived`. A seção 3.1 do notebook confere se a construção está completa.
+Os scripts só leem o schema `mimiciii` (os dados do MIMIC-III v1.4) e gravam em `mimiciii_derived`. A seção 2.3.1 do caderno confere se a construção está completa.
 
-### Registro de construção
+**Registro de construção.**
 
 - **29/10/2026**: execução completa, das 12:34 às 13:49 (75 min), sem erros. As 85 tabelas do script existem em `mimiciii_derived` e nenhuma está vazia. Passos mais lentos: `pivoted_fio2` (36 min), `pivoted_oasis` (10 min), `pivoted_sofa` (7,5 min) e `pivoted_vital` (6,7 min).
 - Uma execução anterior (26/10/2026) foi interrompida em `pivoted_fio2`, sem erro, com 31 tabelas criadas; a de 29/10 recriou todas desde o início.
+
+### 3. Execução do caderno
+
+**No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU) e as grava em `data/`; a busca de hiperparâmetros e os retreinos levaram cerca de 3 h 25 min de máquina. As duas etapas retomam de onde pararam.
+
+**Execução normal, por script**, sem GPU, até antes da avaliação no teste do modelo com ajuste fino, da raiz do repositório. Executada em 19/11/2026 em 1 h 56 min, com as representações já em disco; o log em `logs/execucao_final.out` é lido depois pelo modo de apresentação:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+```
+
+**Modo de apresentação**, sem banco, sem GPU e sem internet: percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, da raiz do repositório; `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 20/11/2026: 17 s, 84 células:
+
+```bash
+CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
+```
+
+**Testes.** Rodam dentro do caderno, a cada execução: a função `check` interrompe a execução se alguma regra falhar, inclusive as sete regras de vazamento. Os casos inventados que provam cada regra ficam na seção 2.2.
+
+**Ajuste fino (exploratório).** Os comandos dos ajustes, das variantes A e B1 e da avaliação única no teste levam cerca de 58 a 59 h de GPU por variante: [a preencher depois do teste único de 23/11/2026].
+
