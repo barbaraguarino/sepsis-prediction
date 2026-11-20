@@ -76,6 +76,85 @@ MIMIC-III Clinical Database, versão 1.4, no PhysioNet: <https://doi.org/10.1302
 - Componente do SOFA sem medida vale 0 ponto, o que pode ter inflado o critério 5 e o rótulo.
 - O ClinicalBERT foi pré-treinado com as notas do próprio MIMIC-III, inclusive as dos pacientes do teste, sem os rótulos (ALSENTZER et al., 2019).
 
+## Modelo de aprendizado de máquina
+
+### Formalização matemática
+
+**Tarefa.** Classificação binária, com uma predição por paciente no instante $t_0 + 48$ h. Para cada paciente $i$ da coorte:
+
+- $y_i \in \{0, 1\}$ é o rótulo: 1 se o paciente desenvolve HOS depois da janela de observação, 0 caso contrário;
+- $\mathbf{x}_i \in \mathbb{R}^{15}$ é o vetor das 15 variáveis estruturadas da janela (uma componente pode ficar ausente);
+- $\mathbf{z}_i \in \mathbb{R}^{768}$ é a representação das notas do paciente, definida abaixo.
+
+**Representação do texto.** Seja $N_i$ o conjunto das notas do paciente $i$ na janela, nas categorias escolhidas, e $B_n$ o conjunto dos blocos de até 128 *tokens* da nota $n$. Com $\mathbf{h}(b) \in \mathbb{R}^{768}$, o vetor do *token* [CLS] na última camada do ClinicalBERT para o bloco $b$:
+
+$$\mathbf{z}_i = \frac{1}{|N_i|} \sum_{n \in N_i} \left( \frac{1}{|B_n|} \sum_{b \in B_n} \mathbf{h}(b) \right)$$
+
+Em palavras: o vetor de cada nota é a média dos vetores dos seus blocos, e o do paciente é a média dos vetores das suas notas, de modo que toda nota pesa igual, seja curta ou longa. $|N_i|$ e $|B_n|$ são as quantidades de notas e de blocos. Sem nenhuma nota, as 768 componentes de $\mathbf{z}_i$ ficam ausentes.
+
+**Os dois modelos comparados.** Os dois usam o mesmo algoritmo, o XGBoost, que soma as saídas de $K$ árvores de decisão, cada uma corrigindo o erro das anteriores:
+
+$$\hat{p}_i = \sigma\!\left( \sum_{k=1}^{K} f_k(\mathbf{u}_i) \right), \qquad \sigma(s) = \frac{1}{1 + e^{-s}}$$
+
+em que $\hat{p}_i$ é a probabilidade estimada de HOS, $f_k$ é a $k$-ésima árvore, $K$ é o número de árvores (`n_estimators`) e $\sigma$ é a função logística, que leva a soma das árvores para o intervalo de 0 a 1. A entrada $\mathbf{u}_i$ é o que distingue os dois tratamentos:
+
+- **modelo só estruturado:** $\mathbf{u}_i = \mathbf{x}_i$ (15 entradas);
+- **modelo combinado:** $\mathbf{u}_i = [\mathbf{x}_i; \mathbf{z}_i]$, a concatenação das duas listas (15 + 768 = 783 entradas) (QIN et al., 2021).
+
+As árvores são ajustadas minimizando a entropia cruzada binária no treino, que pune mais quanto mais confiante e errada for a probabilidade:
+
+$$\mathcal{L} = -\frac{1}{n} \sum_{i=1}^{n} \left[ y_i \log \hat{p}_i + (1 - y_i) \log (1 - \hat{p}_i) \right]$$
+
+com $n$ o número de pacientes do treino.
+
+**Decisão no limiar.** O paciente é classificado como positivo quando $\hat{p}_i \ge \tau$. O limiar $\tau$ de cada modelo é escolhido nas predições fora da dobra do treino: entre os valores com sensibilidade de pelo menos 0,80, o de maior F1; em empate, o maior.
+
+**Hipótese da QP1.** Com $\delta = AUPRC_{comb} - AUPRC_{est}$, a diferença de AUPRC entre o modelo combinado e o só estruturado nos mesmos pacientes do teste:
+
+- $H_0$: $\delta = 0$ (as notas não mudam a AUPRC);
+- $H_1$: $\delta \ne 0$ (bicaudal, $\alpha = 0{,}05$).
+
+$H_0$ é rejeitada quando o intervalo de confiança de 95% de $\delta$ não contém o zero.
+
+**Algoritmo e justificativa.** O XGBoost é o mesmo nos dois tratamentos, para que a diferença de desempenho reflita só a presença das notas; trata valores ausentes de forma nativa e foi usado nos estudos que combinam texto e dados estruturados na predição de sepse (QIN et al., 2021). O ClinicalBERT foi pré-treinado com notas clínicas do próprio MIMIC-III (ALSENTZER et al., 2019) e roda localmente, sem enviar texto a serviços externos. Nenhuma técnica de rebalanceamento de classes é usada: o desbalanceamento é tratado pela AUPRC, pela estratificação e pelo limiar, e rebalancear exigiria recalibrar as probabilidades (COLLINS et al., 2024).
+
+**Referências de comparação (descritivas, fora do teste de hipótese).**
+
+- **Regressão logística** com regularização L2, só com as 15 variáveis estruturadas, com imputação pela mediana e padronização ajustadas só nas dobras de treino.
+- **qSOFA**, escore clínico sem treino: 1 ponto para cada critério (frequência respiratória ≥ 22/min, pressão sistólica ≤ 100 mmHg, Glasgow ≤ 13), com corte de 2 ou mais pontos (SEYMOUR et al., 2016).
+
+**Modelo exploratório com ajuste fino.** Um terceiro XGBoost combinado usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência; cada paciente do treino recebe a representação de um ajuste feito sem ele. Há duas variantes: A, como fixada no plano, e B1, que usa como entrada o escore de HOS do texto por paciente, como no FBERT de QIN et al. (2021). É descritivo, avaliado no teste uma única vez, e não muda nenhum resultado dos modelos principais. Resultados: [a preencher depois do teste único de 23/11/2026].
+
+### Método de validação
+
+- **Divisão única** em treino (80%) e teste (20%), por paciente e estratificada pelo rótulo (semente 42); nenhum paciente aparece nos dois conjuntos.
+- **Validação cruzada estratificada de 5 dobras** dentro do treino, as mesmas para todos os modelos, para a busca de hiperparâmetros e a escolha do limiar. Toda etapa que aprende com os dados (imputação, padronização, escolha das categorias de nota) é ajustada só nas dobras de treino de cada rodada.
+- **Retreino** de cada modelo no treino inteiro, com os hiperparâmetros e o limiar escolhidos.
+- **Teste usado uma única vez**, na avaliação final, com os modelos congelados antes; nenhuma decisão de modelagem usa o teste.
+- **Design pareado:** os dois tratamentos são avaliados nos mesmos pacientes do teste, e o intervalo de $\delta$ vem de um *bootstrap* pareado e estratificado pelo rótulo, que sorteia pacientes com reposição, B = 10.000 vezes (semente 42), e usa os percentis 2,5% e 97,5%.
+
+### Hiperparâmetros
+
+Busca aleatória de 50 combinações, sorteadas com a semente 42 e as mesmas nos dois XGBoost; vence a de maior AUPRC média nas 5 dobras. Objetivo `binary:logistic` (entropia cruzada binária) e `tree_method="hist"`; os demais ficam no padrão da biblioteca.
+
+| Hiperparâmetro | Faixa |
+|---|---|
+| `max_depth` (profundidade máxima da árvore) | inteiro de 3 a 8 |
+| `min_child_weight` (peso mínimo por folha) | 1 a 10 |
+| `gamma` (redução mínima da perda para dividir um nó) | 0 a 5 |
+| `learning_rate` (taxa de aprendizado) | 0,01 a 0,3, em escala logarítmica |
+| `n_estimators` (número de árvores, $K$) | inteiro de 100 a 1.000 |
+| `subsample` (fração de pacientes por árvore) | 0,6 a 1,0 |
+| `colsample_bytree` (fração de variáveis por árvore) | 0,3 a 1,0 |
+
+Na regressão logística, `C` (o inverso da força da regularização) foi escolhido entre 10⁻⁴ e 10², em potências de 10. Escolhidas: combinação 37 no XGBoost só estruturado, combinação 5 no combinado e `C` = 0,01 na regressão logística; os valores de cada combinação estão na seção 2.4 do caderno.
+
+### Medidas de desempenho
+
+- **Principal:** AUPRC, a área sob a curva de precisão–revocação, calculada como precisão média (`average_precision_score`). Com a HOS em cerca de 9% dos pacientes, a AUPRC mostra melhor que a AUROC o desempenho na classe rara; um modelo que sorteia ao acaso tem AUPRC próxima da prevalência.
+- **Secundárias:** AUROC, a área sob a curva ROC; no limiar, sensibilidade, especificidade, precisão (valor preditivo positivo, VPP), F1 e acurácia, mais a matriz de confusão; calibração pelo *Brier Score* e pela curva de calibração suavizada (LOWESS).
+- Todas no conjunto de teste, com intervalo de confiança de 95% do mesmo *bootstrap* pareado.
+
 ## Conceitos do mimic-code (`mimiciii_derived`)
 
 O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL (decisão D8). Os scripts não são copiados para este repositório; fica registrado só o commit usado.
