@@ -129,6 +129,12 @@ Execução normal do caderno inteiro, sem GPU, até antes da avaliação no test
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
+Execução completa do caderno inteiro, de uma só vez, até o fim (3.4), com as saídas gravadas em todas as células, sem GPU, da raiz do projeto. Prova da ordem de execução (Apresentação e Empacotamento, §29). Inclui o teste único do ajuste fino e o relato, que só conferem: as predições, as medidas do teste e as tabelas do relato não são regravadas (A-129); é um uso do teste, registrado na Operação §18. Regrava `data/runs/`, `data/qp2/` e `data/apresentacao/` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). Num `git worktree`, `data`, `logs`, `.venv` e `sql/mimic-code` precisam ser atalhos para os do checkout principal. Executada em 21/11/2026 (log `logs/execucao_final.out`, lido pelo modo de apresentação): 1 h 28 min 12 s, sem nada mais rodando na máquina; pico de 7,8 GiB do processo; menor memória disponível: 5,6 GiB; saídas gravadas em 85 células:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
+```
+
 Estatística descritiva da coorte (5.14, parte 3; Planejamento §14): seções 2.1 a 2.3 e as cinco células do bloco "Estatística descritiva da coorte" da 3.2 (Tabela 1, ausentes, horizonte, pacientes sem nota e ausências no qSOFA), sem a busca, os retreinos nem a avaliação no teste. Olha o conjunto de teste, sem predição: cada execução é um uso do teste, registrado na Operação §18. Grava no caderno só agregados (regra do < 10 já aplicada) e as tabelas em `data/apresentacao/`; regrava `divisao.csv` e `fluxograma.csv` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). As células não podem usar nomes definidos só na 2.4 (`PILOT`, `RUN_DIR`), que o `--with-data` pula. Levou 6 min 8 s sem GPU em 20/11/2026 (menor memória disponível: 4,4 GiB, com a B1 treinando), da raiz do projeto:
 
 ```bash
