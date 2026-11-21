@@ -251,7 +251,7 @@ No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas
 
 **O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe redistribuir os dados (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
 
-**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `18f4e25`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `cc278c8`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
@@ -303,6 +303,12 @@ mkdir -p logs
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+```
+
+**Execução completa, por script**, sem GPU, do início ao fim do caderno (até a 3.4, com o teste único do ajuste fino e o relato), com as saídas gravadas em todas as células, da raiz do repositório. Executada em 21/11/2026 em 1 h 28 min, com as representações das notas e os ajustes finos já em disco; é a execução que gravou as saídas do *commit* dos resultados (`cc278c8`). As predições do teste já gravadas não são regravadas, só conferidas:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
 ```
 
 **Modo de apresentação**, sem banco, sem GPU e sem internet: percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, da raiz do repositório; `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 21/11/2026, depois do teste único do ajuste fino: 16 s, 85 células:
