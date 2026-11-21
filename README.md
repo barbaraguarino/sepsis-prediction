@@ -243,7 +243,7 @@ No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas
 
 **Implicações práticas.** O estudo mede desempenho retrospectivo, não efetividade clínica: significância estatística não equivale a relevância clínica, e o efeito dos alertas sobre o cuidado não foi avaliado. Com sensibilidade próxima de 0,80, a maior parte dos alertas seria falso positivo, o que pesa no uso real.
 
-**Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. [Demais trabalhos futuros: a definir no artigo.]
+**Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. Os resultados também deixam em aberto o desempenho por faixa de horizonte, que não foi avaliado; o efeito dos alertas sobre o cuidado; outras representações das notas, além do ClinicalBERT pré-treinado com médias por nota e por paciente (C5); e o que as notas dos casos da QP2 registram, que pede leitura humana (C7).
 
 ## Como reproduzir
 
