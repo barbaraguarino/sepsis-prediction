@@ -305,6 +305,12 @@ mkdir -p logs
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
+**Execução completa, por script**, sem GPU, do início ao fim do caderno (até a 3.4, com o teste único do ajuste fino e o relato), com as saídas gravadas em todas as células, da raiz do repositório. Executada em 21/11/2026 em 1 h 28 min, com as representações das notas e os ajustes finos já em disco; é a execução que gravou as saídas do *commit* dos resultados (`cc278c8`). As predições do teste já gravadas não são regravadas, só conferidas:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
+```
+
 **Modo de apresentação**, sem banco, sem GPU e sem internet: percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, da raiz do repositório; `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 21/11/2026, depois do teste único do ajuste fino: 16 s, 85 células:
 
 ```bash
