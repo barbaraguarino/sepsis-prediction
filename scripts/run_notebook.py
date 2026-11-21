@@ -19,6 +19,13 @@ Com --save-outputs, a saída das células do título --from até --stop-at (o qu
 expressão e os gráficos) é gravada no próprio caderno, no lugar da saída anterior dessas células. As demais
 células não mudam. Só use em seções cuja saída mostra apenas agregados e gráficos.
 
+Com mais de um par --from/--stop-at (na ordem do caderno, um --stop-at para cada --from; o último pode faltar),
+rodam as seções 2.1 e 2.2 (e a 2.3, com --with-data) e depois só as células de cada trecho; as do meio são puladas.
+Serve à execução única no teste do ajuste fino (5.13), que grava na mesma execução, e num só uso do teste, as
+células da estatística descritiva e as do ajuste fino:
+    python scripts/run_notebook.py --from "**Estatística descritiva da coorte" --stop-at "**Teste da hipótese da QP1" \
+        --from "**Modelo com ajuste fino" --stop-at "### 3.4" --with-data --save-outputs > logs/finetune_teste.out 2>&1
+
 Com --no-save-from (só junto com --save-outputs), as células a partir desse título continuam rodando, mas a saída
 delas no caderno fica como estava. Serve à execução final (5.14, parte 2), que grava o caderno inteiro sem as saídas
 do ajuste fino, que só entram depois do teste único de 23/11/2026:
@@ -45,10 +52,10 @@ ROOT = Path(__file__).resolve().parent.parent
 
 parser = argparse.ArgumentParser()
 parser.add_argument("--notebook", default=str(ROOT / "notebooks" / "estudo.ipynb"))
-parser.add_argument("--stop-at", help="início do título de markdown em que a execução para; sem ele (só junto "
-                                         "com --from), a execução vai até o fim do caderno")
-parser.add_argument("--from", dest="start_at", help="início do título de markdown em que a execução recomeça, "
-                                                     "depois das seções 2.1 e 2.2")
+parser.add_argument("--stop-at", action="append", default=[], help="início do título de markdown em que a execução para; sem ele (só junto "
+                                         "com --from), a execução vai até o fim do caderno; repetível, um para cada --from")
+parser.add_argument("--from", dest="start_at", action="append", default=[], help="início do título de markdown em que a execução recomeça, "
+                                                     "depois das seções 2.1 e 2.2; repetível, na ordem do caderno")
 parser.add_argument("--with-data", action="store_true", help="com --from: roda também a seção 2.3")
 parser.add_argument("--save-outputs", action="store_true",
                     help="grava no caderno a saída das células de --from até --stop-at")
@@ -63,6 +70,10 @@ if args.save_outputs and not args.start_at:
     parser.error("--save-outputs só vale junto com --from")
 if args.no_save_from and not args.save_outputs:
     parser.error("--no-save-from só vale junto com --save-outputs")
+if len(args.start_at) > 1 and len(args.stop_at) not in (len(args.start_at), len(args.start_at) - 1):
+    parser.error("com mais de um --from, use um --stop-at para cada --from (o último pode faltar)")
+if not args.start_at and len(args.stop_at) > 1:
+    parser.error("sem --from, use um só --stop-at")
 
 if args.save_outputs:
     os.environ["MPLBACKEND"] = "Agg"
@@ -119,18 +130,25 @@ os.chdir(ROOT / "notebooks")          # o caderno acha a raiz a partir da pasta 
 namespace = {"__name__": "__main__"}
 start = time.perf_counter()
 skip_from = "### 2.4" if args.with_data else "### 2.3"
-skipping, found = False, args.start_at is None
+starts, stops = args.start_at, args.stop_at
+r = 0                                  # trecho atual: starts[r] até stops[r]
+skipping, found = False, not starts
 no_save = False
 saved = {}
 for i, cell in enumerate(cells):
     source = "".join(cell["source"]).lstrip()
     if cell["cell_type"] == "markdown":
-        if args.start_at and not found and source.startswith(skip_from):
+        if starts and r == 0 and not found and source.startswith(skip_from):
             skipping = True
-        if args.start_at and source.startswith(args.start_at):
+        if r < len(starts) and not found and source.startswith(starts[r]):
             skipping, found = False, True
-        if args.stop_at and source.startswith(args.stop_at) and found:
-            break
+        if found and r < len(stops) and source.startswith(stops[r]):
+            r += 1
+            if r >= max(len(starts), 1):
+                break
+            skipping, found = True, False          # entre dois trechos, as células são puladas
+            if r < len(starts) and source.startswith(starts[r]):
+                skipping, found = False, True      # o trecho seguinte começa no mesmo título
         if args.no_save_from and source.startswith(args.no_save_from) and found:
             no_save = True
     if cell["cell_type"] != "code" or skipping:
@@ -143,9 +161,11 @@ for i, cell in enumerate(cells):
     print(f"célula {i} ok ({time.perf_counter() - t:.0f} s)", flush=True)
 else:
     if not found:
-        sys.exit(f"título {args.start_at!r} não encontrado")
-    if args.stop_at:
-        sys.exit(f"título {args.stop_at!r} não encontrado")
+        sys.exit(f"título {starts[r]!r} não encontrado")
+    if r < len(stops):
+        sys.exit(f"título {stops[r]!r} não encontrado")
+    if r < len(starts) - 1:
+        sys.exit(f"título {starts[r + 1]!r} não encontrado")
 if args.no_save_from and not no_save:
     sys.exit(f"título {args.no_save_from!r} não encontrado: saídas não gravadas")
 if saved:
