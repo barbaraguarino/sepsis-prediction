@@ -251,7 +251,7 @@ No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas
 
 **O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe redistribuir os dados (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
 
-**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `18f4e25`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `cc278c8`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
