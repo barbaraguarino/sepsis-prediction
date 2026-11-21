@@ -2,7 +2,7 @@
 
 Predição de sepse de início hospitalar no MIMIC-III: XGBoost só com dados estruturados × XGBoost com dados estruturados e notas clínicas.
 
-> **Rascunho (tarefa 7.2, 20/11/2026).** Os números do modelo com ajuste fino entram depois do teste único de 23/11/2026. O caderno do estudo é [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb).
+O caderno do estudo é [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb).
 
 ## Motivação/Objetivo
 
@@ -123,7 +123,7 @@ $H_0$ é rejeitada quando o intervalo de confiança de 95% de $\delta$ não cont
 - **Regressão logística** com regularização L2, só com as 15 variáveis estruturadas, com imputação pela mediana e padronização ajustadas só nas dobras de treino.
 - **qSOFA**, escore clínico sem treino: 1 ponto para cada critério (frequência respiratória ≥ 22/min, pressão sistólica ≤ 100 mmHg, Glasgow ≤ 13), com corte de 2 ou mais pontos (SEYMOUR et al., 2016).
 
-**Modelo exploratório com ajuste fino.** Um terceiro XGBoost combinado usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência; cada paciente do treino recebe a representação de um ajuste feito sem ele. Há duas variantes: A, como fixada no plano, e B1, que usa como entrada o escore de HOS do texto por paciente, como no FBERT de QIN et al. (2021). É descritivo, avaliado no teste uma única vez, e não muda nenhum resultado dos modelos principais. Resultados: [a preencher depois do teste único de 23/11/2026].
+**Modelo exploratório com ajuste fino.** Um terceiro XGBoost combinado usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência; cada paciente do treino recebe a representação de um ajuste feito sem ele. Há duas variantes: A, como fixada no plano, e B1, que usa como entrada o escore de HOS do texto por paciente, como no FBERT de QIN et al. (2021). É descritivo, avaliado no teste uma única vez, e não muda nenhum resultado dos modelos principais. No teste, as duas variantes ficaram abaixo do combinado sem ajuste fino (ver Avaliação).
 
 ### Método de validação
 
@@ -186,7 +186,8 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.10); Análise e Int
 | Combinado com mascaramento de antibiótico e cultura (descritivo) | 0,271 (0,234–0,316) | 0,761 (0,736–0,786) | 0,075 (0,073–0,077) |
 | Regressão logística (referência) | 0,181 (0,157–0,217) | 0,681 (0,652–0,709) | 0,078 (0,077–0,079) |
 | qSOFA (referência) | 0,101 (0,094–0,111) | 0,547 (0,517–0,577) | — |
-| Combinado com ajuste fino (exploratório) | [a preencher depois do teste único de 23/11/2026] | [a preencher depois do teste único de 23/11/2026] | [a preencher depois do teste único de 23/11/2026] |
+| Combinado com ajuste fino, variante A (exploratório) | 0,207 (0,179–0,244) | 0,711 (0,683–0,738) | 0,077 (0,076–0,078) |
+| Com ajuste fino, variante B1, nota de risco (exploratório) | 0,218 (0,191–0,256) | 0,730 (0,702–0,756) | 0,076 (0,075–0,078) |
 
 Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.1).
 
@@ -199,7 +200,8 @@ Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interp
 | Combinado com mascaramento | 0,0342 | 0,805 (0,763–0,845) | 0,562 (0,546–0,578) | 0,153 (0,144–0,161) | 0,257 (0,243–0,269) | 0,584 (0,569–0,599) | 285 / 1.582 / 69 / 2.032 |
 | Regressão logística | 0,0684 | 0,780 (0,737–0,822) | 0,451 (0,435–0,467) | 0,122 (0,115–0,129) | 0,211 (0,199–0,222) | 0,480 (0,465–0,495) | 276 / 1.984 / 78 / 1.630 |
 | qSOFA | ≥ 2 critérios | 0,718 (0,669–0,766) | 0,342 (0,327–0,358) | 0,097 (0,090–0,103) | 0,170 (0,159–0,181) | 0,376 (0,361–0,390) | 254 / 2.377 / 100 / 1.237 |
-| Combinado com ajuste fino (exploratório) | [a preencher depois do teste único de 23/11/2026] | | | | | | |
+| Ajuste fino, variante A (exploratório) | 0,0724 | 0,808 (0,766–0,847) | 0,465 (0,449–0,481) | 0,129 (0,122–0,135) | 0,222 (0,211–0,233) | 0,495 (0,480–0,510) | 286 / 1.934 / 68 / 1.680 |
+| Ajuste fino, variante B1 (exploratório) | 0,0664 | 0,791 (0,749–0,833) | 0,516 (0,500–0,532) | 0,138 (0,130–0,145) | 0,235 (0,222–0,247) | 0,541 (0,525–0,556) | 280 / 1.748 / 74 / 1.866 |
 
 VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.2).
 
@@ -213,19 +215,21 @@ VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e ver
 - **Sensibilidade com $\Delta t \le 24$ h** (3.624 pacientes do teste, 305 com HOS): $\delta = 0{,}0617$ (IC 95%: 0,0172–0,1062).
 - **Explicabilidade (SHAP):** no XGBoost combinado, o texto, somado nas 768 dimensões, é a entrada de maior contribuição média (1,128 em log-odds), seguido de PaO₂ (0,188) e débito urinário (0,161). SHAP descreve o modelo, não causas no paciente.
 - **QP2:** os dois XGBoost discordam no limiar em 1.060 dos 3.968 pacientes do teste. Nos 30 casos sorteados, classificados por regras, sem leitura humana, as categorias mais frequentes foram, quando o texto corrige, informação clínica fora das variáveis estruturadas (7) e suspeita clínica documentada (6) e, quando o texto introduz erro, suspeita não confirmada (12).
-- **Ajuste fino** (exploratório): $\delta_{ft} = AUPRC_{comb,ft} - AUPRC_{comb}$ e $AUPRC_{comb,ft} - AUPRC_{est}$: [a preencher depois do teste único de 23/11/2026].
+- **Ajuste fino** (exploratório): $\delta_{ft} = AUPRC_{comb,ft} - AUPRC_{comb}$ e $AUPRC_{comb,ft} - AUPRC_{est}$, descritivos, com IC 95% e sem valor-p, no mesmo *bootstrap* pareado do teste da QP1. Variante A: $\delta_{ft} = -0{,}0668$ (IC 95%: −0,1050 a −0,0283) e $AUPRC_{comb,ft} - AUPRC_{est} = -0{,}0126$ (IC 95%: −0,0302 a 0,0045). Variante B1: $\delta_{ft} = -0{,}0552$ (IC 95%: −0,0925 a −0,0172) e $AUPRC_{comb,ft} - AUPRC_{est} = -0{,}0010$ (IC 95%: −0,0116 a 0,0106). Nas duas variantes, $\delta_{ft}$ é negativo, com o IC inteiro abaixo de zero; na B1, o escore do texto não somou ao estruturado. As duas foram ao teste juntas, uma única vez cada; a B1 foi decidida depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino.
 
 ### Interpretação
 
 O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $\delta$ vai de 0,015 a 0,094. No limiar, com sensibilidade próxima de 0,80 nos dois modelos, o combinado gera 1.578 falsos positivos, contra 1.742 do estruturado, e o VPP passa de 0,139 para 0,155; nos dois, a maior parte dos alertas seria falso positivo. Na AUROC, métrica secundária aqui e principal nos estudos com notas e dados estruturados, o ganho (0,729 para 0,767) vai na mesma direção do relatado por AMROLLAHI et al. (2020) e por WANG et al. (2022), e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho. A comparação não é direta: os outros estudos fazem predições horárias a partir da UTI, com outros desfechos e horizontes.
 
+No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas ficaram abaixo do combinado sem ajuste: $\delta_{ft}$ foi negativo nas variantes A e B1, com o IC inteiro abaixo de zero, e, na B1, o escore do texto não somou ao estruturado. A sensibilidade da B1 no teste (0,791) ficou um pouco abaixo dos 80% do treino, o que é esperado, porque o limiar vem das predições fora da dobra do treino e não é recalculado no teste. O resultado é descritivo e não muda a conclusão da QP1.
+
 ### Ameaças à validade e limitações
 
 - **Conclusão:** com 354 positivos no teste, a diferença foi detectada, mas a sua magnitude é imprecisa; o intervalo não cobre a variação da divisão entre treino e teste.
-- **Construto:** o rótulo é uma aproximação retrospectiva da sepse; o mascaramento do rótulo e o de antibiótico e cultura são incompletos (abreviações não foram mascaradas); o resultado vale para a representação adotada (ClinicalBERT pré-treinado e médias); as categorias da QP2 são aproximações lexicais, sem leitura humana.
+- **Construto:** o rótulo é uma aproximação retrospectiva da sepse; o mascaramento do rótulo e o de antibiótico e cultura são incompletos (abreviações não foram mascaradas); o resultado vale para a representação adotada (ClinicalBERT pré-treinado e médias) e, no ajuste fino exploratório, em que as duas variantes ficaram abaixo do combinado sem ajuste, para a forma de ajuste testada; as categorias da QP2 são aproximações lexicais, sem leitura humana.
 - **Interna:** o ClinicalBERT viu, no pré-treino, as notas dos pacientes do teste, sem os rótulos; o código não foi revisado por outra pessoa.
 - **Externa:** um único hospital, de 2001 a 2012, só com validação interna, numa população delimitada pelas exclusões.
-- **Desvios do plano**, declarados na Operação do Estudo: o mascaramento foi decidido depois da busca e antes do teste, só pelas horas, e a leitura humana dos casos da QP2 foi substituída pela classificação por regras.
+- **Desvios do plano**, declarados na Operação do Estudo: o mascaramento foi decidido depois da busca e antes do teste, só pelas horas, a leitura humana dos casos da QP2 foi substituída pela classificação por regras, e a variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, por isso as duas variantes são relatadas.
 
 ## Conclusão
 
@@ -233,7 +237,7 @@ O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $
 
 - **QP1:** nesta coorte, a informação extraída das notas clínicas tem valor incremental em relação aos dados estruturados na predição de HOS: a AUPRC sobe de 0,219 para 0,273, com $\delta = 0{,}054$ (IC 95%: 0,015–0,094), e $H_0$ é rejeitada.
 - **QP2 (exploratória):** quando o texto corrige o modelo, predominam informação clínica fora das variáveis estruturadas e suspeita clínica documentada; quando introduz erro, predomina a suspeita não confirmada. São hipóteses sobre o tipo de informação que o texto acrescenta, não conclusões.
-- **Ajuste fino (exploratório):** [a preencher depois do teste único de 23/11/2026].
+- **Ajuste fino (exploratório):** nas duas formas testadas, A e B1, o modelo com ajuste fino do ClinicalBERT ficou abaixo do combinado sem ajuste, com $\delta_{ft} = -0{,}0668$ (IC 95%: −0,1050 a −0,0283) na A e $-0{,}0552$ (IC 95%: −0,0925 a −0,0172) na B1. O resultado é descritivo e não muda a resposta à QP1.
 
 **Principais contribuições.** A avaliação do valor incremental das notas para a HOS como entidade própria, com o tempo contado da admissão hospitalar e uma única predição ao fim das primeiras 48 horas, o que não foi encontrado na literatura revisada; um protocolo com o teste usado uma única vez, testes automáticos de vazamento e comparação pareada; e a caracterização, por regras, dos casos em que o texto muda a predição.
 
@@ -247,7 +251,7 @@ O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $
 
 **O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe redistribuir os dados (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
 
-**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O PDF do artigo fica em `artigo/artigo.pdf` [a preencher depois da entrega do artigo, 04/12/2026]. Os resultados relatados correspondem ao *commit* [a preencher depois do teste único de 23/11/2026], o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `18f4e25`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
@@ -287,7 +291,7 @@ Os scripts só leem o schema `mimiciii` (os dados do MIMIC-III v1.4) e gravam em
 
 ### 3. Execução do caderno
 
-**No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU; estimadas em 19,6 a 21,3 h só na CPU) e as grava em `data/`; as representações das notas mascaradas (análise de sensibilidade) levaram mais 3 h 33 min na GPU, e a busca de hiperparâmetros e os retreinos, cerca de 3 h 25 min de máquina. As representações das notas e a busca retomam de onde pararam. Tempo total de uma execução desde o início: [a preencher depois do teste único de 23/11/2026].
+**No DataSpell** (ou outra IDE com Jupyter): configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT (cerca de 3 h 50 min na GPU; estimadas em 19,6 a 21,3 h só na CPU) e as grava em `data/`; as representações das notas mascaradas (análise de sensibilidade) levaram mais 3 h 33 min na GPU, e a busca de hiperparâmetros e os retreinos, cerca de 3 h 25 min de máquina. As representações das notas e a busca retomam de onde pararam. Tempo total de uma execução desde o início, como estimativa somada dos tempos medidos de cada etapa: cerca de 132 h de máquina (5 a 6 dias), das quais cerca de 13 h sem o ajuste fino (conceitos do mimic-code, 75 min; representações, 3 h 50 min; representações mascaradas, 3 h 33 min; busca e retreinos, 3 h 25 min; teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva e teste único do ajuste fino, cerca de 1 h 7 min) e cerca de 119 h nos dois ajustes finos (59 h 50 min da variante A e 59 h 4 min da B1, de relógio).
 
 **Pasta dos logs.** Os comandos abaixo gravam o andamento em `logs/`, que fica fora do Git e, por isso, não vem com o repositório. Crie a pasta uma vez, da raiz do repositório:
 
@@ -301,7 +305,7 @@ mkdir -p logs
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-**Modo de apresentação**, sem banco, sem GPU e sem internet: percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, da raiz do repositório; `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 20/11/2026: 17 s, 84 células:
+**Modo de apresentação**, sem banco, sem GPU e sem internet: percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, da raiz do repositório; `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 21/11/2026, depois do teste único do ajuste fino: 16 s, 85 células:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
@@ -309,13 +313,13 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 
 **Testes.** Rodam dentro do caderno, a cada execução: a função `check` interrompe a execução se alguma regra falhar, inclusive as sete regras de vazamento. Os casos inventados que provam cada regra ficam na seção 2.2.
 
-**Ajuste fino (exploratório).** Os comandos dos ajustes, das variantes A e B1 e da avaliação única no teste levam cerca de 58 a 59 h de GPU por variante: [a preencher depois do teste único de 23/11/2026].
+**Ajuste fino (exploratório).** Os seis ajustes, as representações fora da dobra, a busca, o limiar e o retreino levaram 59 h 50 min de relógio na variante A e 59 h 4 min na B1; o teste único das duas variantes, 18 min 58 s sem GPU. Os comandos, com as variáveis que liberam o treino (`FINETUNE=1` e `FINETUNE_B1=1`) e a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
 
 ## Referências
 
 Em ABNT, só as obras citadas neste README.
 
-ALSENTZER, E. et al. [Referência completa a incluir: pendente no `Referências.md` (A-146)].
+ALSENTZER, E. et al. Publicly available clinical BERT embeddings. In: CLINICAL NATURAL LANGUAGE PROCESSING WORKSHOP, 2., 2019, Minneapolis. *Proceedings of the 2nd Clinical Natural Language Processing Workshop*. Minneapolis: Association for Computational Linguistics, jun. 2019. p. 72-78. DOI: 10.18653/v1/W19-1909.
 
 AMROLLAHI, F. et al. Contextual embeddings from clinical notes improves prediction of sepsis. *AMIA Annual Symposium Proceedings*, v. 2020, p. 197-202, 2020. Disponível em: https://pmc.ncbi.nlm.nih.gov/articles/PMC8075484/.
 
@@ -331,7 +335,7 @@ MARKWART, R. et al. Epidemiology and burden of sepsis acquired in hospitals and 
 
 PAGE, D. B.; DONNELLY, J. P.; WANG, H. E. Community-, healthcare-, and hospital-acquired severe sepsis hospitalizations in the University HealthSystem Consortium. *Critical Care Medicine*, v. 43, n. 9, p. 1945-1951, set. 2015. DOI: 10.1097/CCM.0000000000001164.
 
-PHYSIONET. [Referência completa a incluir: pendente no `Referências.md` (A-146)].
+PHYSIONET. *PhysioNet Credentialed Health Data Use Agreement 1.5.0*. PhysioNet, 2026. Disponível em: https://physionet.org/content/mimiciii/view-dua/1.4/. Acesso em: 21 nov. 2026.
 
 QIN, F. et al. *Improving early sepsis prediction with multi modal learning*. 2021. arXiv:2107.11094.
 
