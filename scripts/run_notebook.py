@@ -28,7 +28,7 @@ células da estatística descritiva e as do ajuste fino:
 
 Com --no-save-from (só junto com --save-outputs), as células a partir desse título continuam rodando, mas a saída
 delas no caderno fica como estava. Serve à execução final (5.14, parte 2), que grava o caderno inteiro sem as saídas
-do ajuste fino, que só entram depois do teste único de 23/11/2026:
+do ajuste fino, que só entram depois do teste único de 21/11/2026 (A-156):
     python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" \
         --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 

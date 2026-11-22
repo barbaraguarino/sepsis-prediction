@@ -49,7 +49,7 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 **Atributos (entradas dos modelos)**, todos da janela de observação $[t_0, t_0 + 48\text{ h})$:
 
 - **estruturados (15 variáveis, nos dois modelos):** idade, sexo e o pior valor da janela das variáveis dos seis componentes do SOFA (SINGER et al., 2016): PaO₂, FiO₂ e ventilação mecânica; plaquetas; bilirrubina; pressão arterial média e as doses de dopamina, dobutamina, epinefrina e norepinefrina; Escala de Coma de Glasgow; creatinina e débito urinário;
-- **texto (só no modelo combinado):** as notas clínicas disponíveis na janela, salvo o resumo de alta, representadas por vetores de 768 dimensões do ClinicalBERT (ALSENTZER et al., 2019).
+- **texto (só no modelo combinado):** as notas clínicas disponíveis na janela, salvo o resumo de alta, representadas por vetores de 768 dimensões do ClinicalBERT (ALSENTZER et al., 2019); o 768 é o tamanho da camada no arquivo de configuração do *checkpoint* fixado (revisão `0aa3af6`), que também fixa o limite de 512 *tokens* por entrada.
 
 ### Etapas de preparação dos dados ou pré-processamento
 
@@ -58,15 +58,15 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 3. **Rótulo e critério 5**: episódios de infecção suspeita, SOFA hora a hora e subida de 2 pontos, com as convenções do mimic-code.
 4. **Variáveis estruturadas**: pior valor de cada uma na janela; valores impossíveis viram ausentes pelos limites dos scripts do mimic-code; valores ausentes ficam ausentes nos XGBoost, que os tratam de forma nativa.
 5. **Notas**: as que ficaram disponíveis dentro da janela, sem as marcadas como erro; as sentenças com "sepsis" ou "septic" são removidas, para o texto não entregar o rótulo (WANG et al., 2022); as categorias de nota entram por cobertura de pelo menos 5% dos pacientes, calculada só no treino.
-6. **Representação do texto**: cada nota é dividida em blocos de até 128 *tokens*; o vetor de cada bloco é o do *token* [CLS] da última camada do ClinicalBERT, usado só em inferência; a nota é a média dos seus blocos, e o paciente, a média das suas notas (AMROLLAHI et al., 2020).
+6. **Representação do texto**: cada nota é dividida em blocos de até 128 *tokens*; o vetor de cada bloco é o do *token* [CLS] da última camada do ClinicalBERT, usado só em inferência; a nota é a média dos seus blocos, como AMROLLAHI et al. (2020) fazem dentro de cada nota, e o paciente, a média das suas notas, com o mesmo peso para cada nota, por decisão do estudo.
 7. **Divisão por paciente** em treino (80%) e teste (20%), estratificada pelo rótulo, com semente 42.
 8. **Testes automáticos de vazamento**, em sete regras, rodando no caderno a cada execução.
 
 ### Link para a versão disponibilizada do dataset
 
-MIMIC-III Clinical Database, versão 1.4, no PhysioNet: <https://doi.org/10.13026/C2XW26> (JOHNSON; POLLARD; MARK, 2016b).
+MIMIC-III Clinical Database, versão 1.4, no PhysioNet (POLLARD et al., 2026): <https://doi.org/10.13026/C2XW26> (JOHNSON; POLLARD; MARK, 2016b).
 
-> **Acesso.** A base é de acesso restrito: exige credenciamento no PhysioNet e a assinatura do termo de uso, que proíbe compartilhar os dados e tentar identificar pacientes (PHYSIONET, 2026). **Nenhum dado do MIMIC-III está neste repositório**: nem tabelas, nem notas, nem predições por paciente; as saídas gravadas do caderno mostram só agregados.
+> **Acesso.** A base é de acesso restrito: exige credenciamento no PhysioNet e a assinatura do termo de uso, que proíbe dar acesso aos dados a terceiros e tentar identificar pacientes (PHYSIONET, 2026). **Nenhum dado do MIMIC-III está neste repositório**: nem tabelas, nem notas, nem predições por paciente; as saídas gravadas do caderno mostram só agregados.
 
 ### Limitações e possíveis vieses
 
@@ -116,14 +116,14 @@ com $n$ o número de pacientes do treino.
 
 $H_0$ é rejeitada quando o intervalo de confiança de 95% de $\delta$ não contém o zero.
 
-**Algoritmo e justificativa.** O XGBoost é o mesmo nos dois tratamentos, para que a diferença de desempenho reflita só a presença das notas; trata valores ausentes de forma nativa e foi usado nos estudos que combinam texto e dados estruturados na predição de sepse (QIN et al., 2021). O ClinicalBERT foi pré-treinado com notas clínicas do próprio MIMIC-III (ALSENTZER et al., 2019) e roda localmente, sem enviar texto a serviços externos. Nenhuma técnica de rebalanceamento de classes é usada: o desbalanceamento é tratado pela AUPRC, pela estratificação e pelo limiar, e rebalancear exigiria recalibrar as probabilidades (COLLINS et al., 2024).
+**Algoritmo e justificativa.** O XGBoost é o mesmo nos dois tratamentos, para que a diferença de desempenho reflita só a presença das notas; trata valores ausentes de forma nativa e foi usado por QIN et al. (2021), que combinam texto e dados estruturados na predição de sepse. O ClinicalBERT foi pré-treinado com notas clínicas do próprio MIMIC-III (ALSENTZER et al., 2019) e roda localmente, sem enviar texto a serviços externos. Nenhuma técnica de rebalanceamento de classes é usada: o desbalanceamento é tratado pela AUPRC, pela estratificação e pelo limiar, e rebalancear exigiria recalibrar as probabilidades (COLLINS et al., 2024).
 
 **Referências de comparação (descritivas, fora do teste de hipótese).**
 
 - **Regressão logística** com regularização L2, só com as 15 variáveis estruturadas, com imputação pela mediana e padronização ajustadas só nas dobras de treino.
 - **qSOFA**, escore clínico sem treino: 1 ponto para cada critério (frequência respiratória ≥ 22/min, pressão sistólica ≤ 100 mmHg, Glasgow ≤ 13), com corte de 2 ou mais pontos (SEYMOUR et al., 2016).
 
-**Modelo exploratório com ajuste fino.** Um terceiro XGBoost combinado usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência; cada paciente do treino recebe a representação de um ajuste feito sem ele. Há duas variantes: A, como fixada no plano, e B1, que usa como entrada o escore de HOS do texto por paciente, como no FBERT de QIN et al. (2021). É descritivo, avaliado no teste uma única vez, e não muda nenhum resultado dos modelos principais. No teste, as duas variantes ficaram abaixo do combinado sem ajuste fino (ver Avaliação).
+**Modelo exploratório com ajuste fino.** Um terceiro XGBoost combinado usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência; cada paciente do treino recebe a representação de um ajuste feito sem ele. Há duas variantes: A, como fixada no plano, e B1, que usa como entrada o escore de HOS do texto por paciente, como no FBERTM de QIN et al. (2021). É descritivo, avaliado no teste uma única vez, e não muda nenhum resultado dos modelos principais. No teste, as duas variantes ficaram abaixo do combinado sem ajuste fino (ver Avaliação).
 
 ### Método de validação
 
@@ -219,7 +219,7 @@ VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e ver
 
 ### Interpretação
 
-O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $\delta$ vai de 0,015 a 0,094. No limiar, com sensibilidade próxima de 0,80 nos dois modelos, o combinado gera 1.578 falsos positivos, contra 1.742 do estruturado, e o VPP passa de 0,139 para 0,155; nos dois, a maior parte dos alertas seria falso positivo. Na AUROC, métrica secundária aqui e principal nos estudos com notas e dados estruturados, o ganho (0,729 para 0,767) vai na mesma direção do relatado por AMROLLAHI et al. (2020) e por WANG et al. (2022), e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho. A comparação não é direta: os outros estudos fazem predições horárias a partir da UTI, com outros desfechos e horizontes.
+O ganho com as notas é positivo, mas o seu tamanho é incerto: o intervalo de $\delta$ vai de 0,015 a 0,094. No limiar, com sensibilidade próxima de 0,80 nos dois modelos, o combinado gera 1.578 falsos positivos, contra 1.742 do estruturado, e o VPP passa de 0,139 para 0,155; nos dois, a maior parte dos alertas seria falso positivo. Na AUROC, métrica secundária aqui e principal nos estudos com notas e dados estruturados, o ganho (0,729 para 0,767) vai na mesma direção do relatado por AMROLLAHI et al. (2020) e por WANG et al. (2022), e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho claro (um valor acima e outro abaixo do modelo só numérico). A comparação não é direta: os outros estudos fazem predições horárias a partir da UTI, com outros desfechos e horizontes.
 
 No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas ficaram abaixo do combinado sem ajuste: $\delta_{ft}$ foi negativo nas variantes A e B1, com o IC inteiro abaixo de zero, e, na B1, o escore do texto não somou ao estruturado. A sensibilidade da B1 no teste (0,791) ficou um pouco abaixo dos 80% do treino, o que é esperado, porque o limiar vem das predições fora da dobra do treino e não é recalculado no teste. O resultado é descritivo e não muda a conclusão da QP1.
 
@@ -243,15 +243,24 @@ No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas
 
 **Implicações práticas.** O estudo mede desempenho retrospectivo, não efetividade clínica: significância estatística não equivale a relevância clínica, e o efeito dos alertas sobre o cuidado não foi avaliado. Com sensibilidade próxima de 0,80, a maior parte dos alertas seria falso positivo, o que pesa no uso real.
 
-**Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. Os resultados também deixam em aberto o desempenho por faixa de horizonte, que não foi avaliado; o efeito dos alertas sobre o cuidado; outras representações das notas, além do ClinicalBERT pré-treinado com médias por nota e por paciente (C5); e o que as notas dos casos da QP2 registram, que pede leitura humana (C7).
+**Trabalhos futuros.** Validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. Os resultados também deixam em aberto o desempenho por faixa de horizonte, que não foi avaliado; o efeito dos alertas sobre o cuidado; outras representações das notas, além do ClinicalBERT pré-treinado com médias por nota e por paciente; e o que as notas dos casos da QP2 registram, que pede leitura humana.
+
+## Declarações
+
+Itens 14, 18a, 18b e 19 do TRIPOD+AI (COLLINS et al., 2024).
+
+- **Financiamento:** nenhum.
+- **Conflitos de interesse:** nenhum.
+- **Envolvimento de pacientes e do público:** nenhum. O estudo usa só dados públicos desidentificados, de acesso controlado, do MIMIC-III (JOHNSON et al., 2016a), sem contato com pacientes.
+- **Equidade (*fairness*) e subgrupos:** não houve análise de equidade nem de desempenho por subgrupo, e nenhuma técnica de equidade foi aplicada. Motivo: com o número de casos de HOS do estudo (354 no teste), as estimativas por subgrupo seriam instáveis; a decisão foi tomada no desenho, antes dos resultados.
 
 ## Como reproduzir
 
 **Pré-requisitos.** Acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), com a base instalada localmente no PostgreSQL, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL` (padrão: `postgresql+psycopg2:///mimic`); a senha do banco, se houver, fica nessa variável, fora do repositório. Ambiente usado no estudo: Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT. Toda a execução é local, sem serviços de nuvem. As saídas que o caderno grava em `data/` e `logs/` ficam fora do Git.
 
-**O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe redistribuir os dados (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
+**O que não vem no repositório.** Os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente e as credenciais do banco, porque o termo de uso da base proíbe dar acesso aos dados a terceiros (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
 
-**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `cc278c8`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+**Licença, artigo e versão.** O código está sob a licença MIT (arquivo `LICENSE`). O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `90f8aa6`, o último que gravou saídas no caderno; os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
@@ -305,7 +314,7 @@ mkdir -p logs
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-**Execução completa, por script**, sem GPU, do início ao fim do caderno (até a 3.4, com o teste único do ajuste fino e o relato), com as saídas gravadas em todas as células, da raiz do repositório. Executada em 21/11/2026 em 1 h 28 min, com as representações das notas e os ajustes finos já em disco; é a execução que gravou as saídas do *commit* dos resultados (`cc278c8`). As predições do teste já gravadas não são regravadas, só conferidas:
+**Execução completa, por script**, sem GPU, do início ao fim do caderno (até a 3.4, com o teste único do ajuste fino e o relato), com as saídas gravadas em todas as células, da raiz do repositório. Executada em 21/11/2026 em 1 h 27 min, com as representações das notas e os ajustes finos já em disco; é a execução que gravou as saídas do *commit* dos resultados (`90f8aa6`). As predições do teste já gravadas não são regravadas, só conferidas:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
@@ -323,15 +332,27 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 
 ## Referências
 
-Em ABNT, só as obras citadas neste README.
+Em ABNT, as obras citadas neste README e no caderno.
 
 ALSENTZER, E. et al. Publicly available clinical BERT embeddings. In: CLINICAL NATURAL LANGUAGE PROCESSING WORKSHOP, 2., 2019, Minneapolis. *Proceedings of the 2nd Clinical Natural Language Processing Workshop*. Minneapolis: Association for Computational Linguistics, jun. 2019. p. 72-78. DOI: 10.18653/v1/W19-1909.
 
 AMROLLAHI, F. et al. Contextual embeddings from clinical notes improves prediction of sepsis. *AMIA Annual Symposium Proceedings*, v. 2020, p. 197-202, 2020. Disponível em: https://pmc.ncbi.nlm.nih.gov/articles/PMC8075484/.
 
+APOSTOLOVA, E.; VELEZ, T. Toward automated early sepsis alerting: identifying infection patients from nursing notes. In: BIONLP WORKSHOP, 16., 2017, Vancouver. *Proceedings of the 16th BioNLP Workshop*. Vancouver: Association for Computational Linguistics, ago. 2017. p. 257-262. DOI: 10.18653/v1/W17-2332.
+
+CENTERS FOR DISEASE CONTROL AND PREVENTION (CDC). Division of Healthcare Quality Promotion. *Hospital toolkit for adult sepsis surveillance*. CDC, maio 2018. Disponível em: https://www.cdc.gov/sepsis/media/pdfs/Sepsis-Surveillance-Toolkit-Aug-2018-508.pdf. Acesso em: 21 nov. 2026.
+
+CHAPMAN, W. W. et al. A simple algorithm for identifying negated findings and diseases in discharge summaries. *Journal of Biomedical Informatics*, v. 34, n. 5, p. 301-310, out. 2001. DOI: 10.1006/jbin.2001.1029.
+
 COLLINS, G. S. et al. TRIPOD+AI statement: updated guidance for reporting clinical prediction models that use regression or machine learning methods. *BMJ*, v. 385, e078378, abr. 2024. DOI: 10.1136/bmj-2023-078378.
 
+FREY, N. et al. Interpretable feature extraction from clinical notes for sepsis prediction: comparing rule-based, LLM, and hybrid approaches. In: MEDICAL INFORMATICS EUROPE, 2026, Gênova. *Opening the personal gate between technology and health care: proceedings of MIE 2026*. maio 2026. p. 989-993. (Studies in Health Technology and Informatics, v. 336). DOI: 10.3233/SHTI260327.
+
 GINESTRA, J. C. et al. Hospital-onset sepsis warrants expanded investigation and consideration as a unique clinical entity. *Chest*, v. 165, n. 6, p. 1421-1430, jun. 2024. DOI: 10.1016/j.chest.2024.01.028.
+
+HAQ, N. U.; KHAN, M. U. G.; WAHLA, S. Q. SepsisSense: LLM-aided summarization of clinical notes for early sepsis prediction integrated with structured data. *IEEE Access*, v. 14, p. 49483-49496, 2026. DOI: 10.1109/ACCESS.2026.3671794.
+
+HARKEMA, H. et al. ConText: an algorithm for determining negation, experiencer, and temporal status from clinical reports. *Journal of Biomedical Informatics*, v. 42, n. 5, p. 839-851, out. 2009. DOI: 10.1016/j.jbi.2009.05.002.
 
 JOHNSON, A. E. W. et al. MIMIC-III, a freely accessible critical care database. *Scientific Data*, v. 3, 160035, maio 2016a. DOI: 10.1038/sdata.2016.35.
 
@@ -343,7 +364,11 @@ PAGE, D. B.; DONNELLY, J. P.; WANG, H. E. Community-, healthcare-, and hospital-
 
 PHYSIONET. *PhysioNet Credentialed Health Data Use Agreement 1.5.0*. PhysioNet, 2026. Disponível em: https://physionet.org/content/mimiciii/view-dua/1.4/. Acesso em: 21 nov. 2026.
 
+POLLARD, T. et al. PhysioNet as a global platform for biomedical research. *Nature Health*, v. 1, n. 8, p. 792-795, ago. 2026. DOI: 10.1038/s44360-026-00096-z.
+
 QIN, F. et al. *Improving early sepsis prediction with multi modal learning*. 2021. arXiv:2107.11094.
+
+RHEE, C. et al. Epidemiology of hospital-onset versus community-onset sepsis in U.S. hospitals and association with mortality: a retrospective analysis using electronic clinical data. *Critical Care Medicine*, v. 47, n. 9, p. 1169-1176, set. 2019. DOI: 10.1097/CCM.0000000000003817.
 
 SEYMOUR, C. W. et al. Assessment of clinical criteria for sepsis: for the Third International Consensus Definitions for Sepsis and Septic Shock (Sepsis-3). *JAMA*, v. 315, n. 8, p. 762-774, fev. 2016. DOI: 10.1001/jama.2016.0288.
 
