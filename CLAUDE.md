@@ -66,31 +66,31 @@ CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "### 
 Busca e retreinos (5.10, `PILOT = False`): levaram cerca de 3 h 25 min de máquina em 13/11/2026. A busca grava cada combinação em `data/runs/search/` e retoma de onde parou. Com o mascaramento (A-125), as representações mascaradas levaram 3 h 33 min na GPU em 14/11/2026, em `data/note_embeddings_masked/`. Até antes do teste, da raiz do projeto:
 
 ```bash
-nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "**Avaliação única no teste" > logs/mascaramento.out 2>&1 &
+nohup setsid .venv/bin/python scripts/run_notebook.py --stop-at "#### Avaliação única no teste" > logs/mascaramento.out 2>&1 &
 ```
 
 Teste da hipótese da QP1 (5.11): só as seções 2.1 e 2.2 e a célula do *bootstrap*, que lê do disco as predições gravadas do teste, sem refazer a avaliação no teste; levou 16 min 41 s de CPU em 14/11/2026, da raiz do projeto:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
 ```
 
 Explicabilidade e casos da QP2 (5.12, parte 1): seções 2.1 a 2.3 (dados e representações lidas do disco) e a 3.3, sem a busca, os retreinos nem a avaliação no teste; grava no caderno a saída da 3.3 (só agregados e gráficos) e, fora do Git, `data/runs/explicabilidade/` e `data/qp2/`; levou 5 min 41 s sem GPU em 14/11/2026, da raiz do projeto:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Explicabilidade e casos da QP2" --with-data --save-outputs --stop-at "### 3.4" > logs/explicabilidade.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Explicabilidade e casos da QP2" --with-data --save-outputs --stop-at "### 3.4" > logs/explicabilidade.out 2>&1
 ```
 
 Curvas, calibração e análise de sensibilidade com Δt ≤ 24 h (5.12, parte 2): seções 2.1 a 2.3 (o Δt vem da coorte) e as células novas da 3.2, sem a busca, os retreinos nem a avaliação no teste; grava no caderno a saída dessas células e, fora do Git, `data/runs/sensibilidade/`; levou 15 min 13 s sem GPU em 15/11/2026 (11 min no *bootstrap*), da raiz do projeto:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Curvas precisão-sensibilidade" --with-data --save-outputs --stop-at "### 3.3" > logs/curvas_sensibilidade.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Curvas precisão-sensibilidade" --with-data --save-outputs --stop-at "### 3.3" > logs/curvas_sensibilidade.out 2>&1
 ```
 
 Classificação por regras da QP2 (5.12, parte 3; substitui a leitura humana, DV-02): seções 2.1 a 2.3 e a célula da 3.3, sem a busca, os retreinos nem a avaliação no teste; o texto das notas fica só na memória e nunca é impresso; grava no caderno só contagens e, fora do Git, `data/qp2/ficha_qp2_regras.csv`; levou 4 min 11 s sem GPU (35 s na célula, pico de 5,5 GiB) em 15/11/2026, da raiz do projeto. O dicionário (`catalogs/qp2_rules.csv`) não muda depois de qualquer contagem:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Classificação por regras da QP2" --with-data --save-outputs --stop-at "**Modelo com ajuste fino" > logs/qp2_regras.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Classificação por regras da QP2" --with-data --save-outputs --stop-at "#### Modelo com ajuste fino" > logs/qp2_regras.out 2>&1
 ```
 
 Resumo dos resultados (3.4): só as seções 2.1 e 2.2 e a 3.4, que lê os arquivos gravados e confere o SHA-256, inclusive o do teste e o do relato das variantes A e B1 do ajuste fino (`*_test_sha256.txt` e `*_bootstrap_sha256.txt`); sem `--stop-at`, vai até o fim do caderno. Mostra medidas do teste: cada execução é um uso do teste, registrado na Operação §18. Executado em 21/11/2026 com o ajuste fino (log `logs/resumo_ft.out`, 21º uso do teste): 10 s, sem GPU:
@@ -102,31 +102,31 @@ CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "### 3.4
 Modelo com ajuste fino do ClinicalBERT (análise exploratória, Planejamento §14, A-130 e A-131), da raiz do projeto. A medição já foi feita em 15/11/2026 e está gravada em `data/finetune/timing.json` (t̄_ft = 0,0569 s por bloco, lote de 8, T_ft ≈ 58,1 h, sem a contingência de 4 blocos); rodar de novo só relê o arquivo. O comando abaixo levou 4 min 15 s, com cerca de 1 min de GPU:
 
 ```bash
-.venv/bin/python scripts/run_notebook.py --from "**Modelo com ajuste fino" --with-data --save-outputs --stop-at "**Ajustes finos e representações" > logs/finetune_timing.out 2>&1
+.venv/bin/python scripts/run_notebook.py --from "#### Modelo com ajuste fino" --with-data --save-outputs --stop-at "#### Ajustes finos e representações" > logs/finetune_timing.out 2>&1
 ```
 
 Execução dos seis ajustes, das representações fora da dobra, da busca, do limiar e do retreino, em segundo plano. Só treina com `FINETUNE=1`; sem a variável, as células só leem do disco. Leva cerca de 58 h de GPU (ajustes e representações) e depois 7 a 8 h de CPU (busca), cerca de 66 h no total. A máquina fica ocupada nesse período, e a GPU fica cheia (pico de cerca de 2,3 GiB no treino). O mesmo comando retoma: pula os ajustes concluídos, volta do último ponto de restauração (a cada 2.000 passos) e da primeira parte de representações ou combinação da busca que falta. O andamento fica em `logs/finetune.log` (ajustes e representações) e `logs/search_finetune.log` (busca). O disco precisa de cerca de 7 GiB livres. Para antes da avaliação no teste:
 
 ```bash
-FINETUNE=1 nohup setsid .venv/bin/python scripts/run_notebook.py --from "**Modelo com ajuste fino" --with-data --save-outputs --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/finetune.out 2>&1 &
+FINETUNE=1 nohup setsid .venv/bin/python scripts/run_notebook.py --from "#### Modelo com ajuste fino" --with-data --save-outputs --stop-at "#### Avaliação única no teste do modelo com ajuste fino" > logs/finetune.out 2>&1 &
 ```
 
 Variante B1 do ajuste fino, "nota de risco" (FBERTM de QIN et al., 2021; A-147 e A-148): os seis ajustes refeitos com as mesmas regras, agora guardando a camada de classificação, o escore do texto por paciente, a busca, o limiar e o retreino. Só treina com `FINETUNE_B1=1` e grava em `data/finetune_b1/` e `data/runs/finetune_b1/`; os arquivos da variante A (e a cópia congelada em `data/runs/finetune/aprovado_18-11/`) não são tocados. Roda **a partir de outra cópia de trabalho** (`../sepsis-prediction-b1`, `git worktree` sem branch, com `data` e `logs` como atalhos para os desta pasta), para deixar o caderno e o branch deste checkout livres. Estimativa: cerca de 59 h de GPU (54 h de treino e 5 h de representações, como na variante A) mais cerca de 10 min de CPU (dados e busca, medidos no ensaio de 18/11/2026); pico de 5,8 GiB de memória na parte da CPU, mais a do CUDA; cerca de 3 GiB de disco no fim, até 7 GiB no pico. O andamento fica em `logs/finetune_b1.log` e `logs/search_finetune_b1.log`. **Trava de prazo (A-148):** o `timeout` encerra o processo em 23/11/2026, às 12h00, e a célula recusa começar ou continuar depois disso; só com `data/runs/finetune_b1/b1_done.json` a B1 conta como terminada. O mesmo comando retoma de onde parou. Da raiz da cópia de trabalho:
 
 ```bash
-FINETUNE_B1=1 nohup setsid timeout --signal=INT --kill-after=120 $(( $(date -d '2026-11-23 12:00' +%s) - $(date +%s) )) ../sepsis-prediction/.venv/bin/python scripts/run_notebook.py --from "**Variante B1" --with-data --save-outputs --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/finetune_b1.out 2>&1 &
+FINETUNE_B1=1 nohup setsid timeout --signal=INT --kill-after=120 $(( $(date -d '2026-11-23 12:00' +%s) - $(date +%s) )) ../sepsis-prediction/.venv/bin/python scripts/run_notebook.py --from "#### Variante B1" --with-data --save-outputs --stop-at "#### Avaliação única no teste do modelo com ajuste fino" > logs/finetune_b1.out 2>&1 &
 ```
 
 Teste único das variantes A e B1 do ajuste fino e relato do δ_ft (5.13, parte final; A-147, A-148 e A-156), só depois da conferência e do congelamento das duas variantes (`data/runs/finetune/aprovado_18-11/` e `data/runs/finetune_b1/aprovado_21-11/`). Uma só execução, e um só uso do teste (Operação §18), em dois trechos (`--from` e `--stop-at` repetidos): as cinco células da estatística descritiva da 3.2 (com a regra do complemento na de pacientes sem nota) e, do modelo com ajuste fino até antes da 3.4, as células das variantes A e B1 (sem `FINETUNE=1` e `FINETUNE_B1=1`, só leem do disco e conferem: o ClinicalBERT não treina, e o XGBoost é refeito só para conferir que sai idêntico ao gravado, sem regravar), o diagnóstico, a avaliação única no teste das duas variantes e o relato com o *bootstrap* de 4 modelos. Lê do disco as representações, as camadas e os modelos; não regrava as predições se elas já existirem (A-129). Grava no caderno a saída desses trechos e, fora do Git, as predições e as medidas do teste em `data/runs/finetune/` e `data/runs/finetune_b1/` (com o SHA-256 em `ft_test_sha256.txt` e `b1_test_sha256.txt`, e o do relato em `ft_bootstrap_sha256.txt` e `b1_bootstrap_sha256.txt`, gravados uma vez só pelo `save_boot_once`; os de 21/11/2026 foram gravados à mão, depois de conferidos contra a saída gravada); regrava `data/apresentacao/` (guarde antes uma cópia em `data/backups/<data-hora>/`). Executado em 21/11/2026 (log `logs/finetune_teste.out`, 19º uso do teste): 18 min 58 s sem GPU, 9,1 min no *bootstrap*; pico de 7,7 GiB do processo, memória disponível sempre acima de 6,2 GiB; saídas gravadas em 15 células. Não rode de novo sem motivo: cada execução é mais um uso do teste, e as predições não são regravadas. Da raiz do projeto (ou de um `git worktree` com `data` e `logs` como atalhos para os do checkout principal, usando `../sepsis-prediction/.venv/bin/python`):
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Estatística descritiva da coorte" --stop-at "**Teste da hipótese da QP1" --from "**Modelo com ajuste fino" --stop-at "### 3.4" --with-data --save-outputs > logs/finetune_teste.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Estatística descritiva da coorte" --stop-at "#### Teste da hipótese da QP1" --from "#### Modelo com ajuste fino" --stop-at "### 3.4" --with-data --save-outputs > logs/finetune_teste.out 2>&1
 ```
 
 Execução normal do caderno inteiro, sem GPU, até antes da avaliação no teste do modelo com ajuste fino, de uma só vez, da raiz do projeto. Grava as contagens do modo de apresentação em `data/apresentacao/` (só agregados) e regrava `data/runs/` e `data/qp2/` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). Refaz a predição do teste só para conferir, sem regravar (A-129): é um uso do teste, registrado na Operação §18. Testada em 18/11/2026 (5.14, parte 1, log `logs/branch_normal.out`): 2 h 8 min, com a variante B1 treinando ao mesmo tempo, que dobra o tempo das células pesadas; memória disponível sempre acima de 2,6 GiB. Na execução final (5.14, parte 2), o log precisa ser `logs/execucao_final.out`, de onde o modo de apresentação lê os registros das conferências. O comando também grava no caderno as saídas de todas as células (só agregados e gráficos), salvo as do ajuste fino, que ficam como estão (`--no-save-from`): elas foram gravadas pelo teste único de 21/11/2026, comando abaixo. O `--from "## 1. Dependências"` só existe porque o `--save-outputs` exige `--from`: as células que rodam são as mesmas da execução sem ele. Executada em 19/11/2026 (log `logs/execucao_final.out`): 1 h 56 min, com a variante B1 treinando ao mesmo tempo; memória disponível sempre acima de 3,5 GiB; saídas gravadas em 67 células:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### Modelo com ajuste fino" --stop-at "#### Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
 Execução completa do caderno inteiro, de uma só vez, até o fim (3.4), com as saídas gravadas em todas as células, sem GPU, da raiz do projeto. Prova da ordem de execução (Apresentação e Empacotamento, §29). Inclui o teste único do ajuste fino e o relato, que só conferem: as predições, as medidas do teste e as tabelas do relato não são regravadas (A-129); é um uso do teste, registrado na Operação §18. Regrava `data/runs/`, `data/qp2/` e `data/apresentacao/` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). Num `git worktree`, `data`, `logs`, `.venv` e `sql/mimic-code` precisam ser atalhos para os do checkout principal. Executada de novo em 21/11/2026, depois das correções da revisão 7.13 (23º uso do teste): 1 h 27 min 21 s, sem nada mais rodando na máquina; pico de 7,8 GiB do processo; saídas gravadas em 85 células. Última execução em 03/12/2026, depois da correção da regra do < 10 na QP2 (issue 68; log `logs/execucao_final.out`, lido pelo modo de apresentação; 25º uso do teste), de um `git worktree`: 1 h 30 min 35 s, sem nada mais rodando na máquina; cerca de 5,9 GiB do processo (medido a cada 20 s); saídas gravadas em 85 células (*commit* dos resultados `e08b565`):
@@ -138,7 +138,7 @@ CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. D
 Estatística descritiva da coorte (5.14, parte 3; Planejamento §14): seções 2.1 a 2.3 e as cinco células do bloco "Estatística descritiva da coorte" da 3.2 (Tabela 1, ausentes, horizonte, pacientes sem nota e ausências no qSOFA), sem a busca, os retreinos nem a avaliação no teste. Olha o conjunto de teste, sem predição: cada execução é um uso do teste, registrado na Operação §18. Grava no caderno só agregados (regra do < 10 já aplicada) e as tabelas em `data/apresentacao/`; regrava `divisao.csv` e `fluxograma.csv` com o mesmo conteúdo (guarde antes uma cópia em `data/backups/<data-hora>/`). As células não podem usar nomes definidos só na 2.4 (`PILOT`, `RUN_DIR`), que o `--with-data` pula. Levou 6 min 8 s sem GPU em 20/11/2026 (menor memória disponível: 4,4 GiB, com a B1 treinando), da raiz do projeto:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "**Estatística descritiva da coorte" --with-data --save-outputs --stop-at "**Teste da hipótese da QP1" > logs/descritiva.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### Estatística descritiva da coorte" --with-data --save-outputs --stop-at "#### Teste da hipótese da QP1" > logs/descritiva.out 2>&1
 ```
 
 Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco, sem GPU e sem internet: o caderno inteiro, lendo tudo do disco, sem refazer a predição do teste. No DataSpell, `PRESENTATION = True` na 2.1. Por script, da raiz do projeto; `CHECKS_LOG` (caminho relativo à raiz) aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. Testado em 18/11/2026 com o log da execução acima: 13 s, 78 células, nenhuma acima de 3 s, 25 registros de conferência lidos do log e 6 conferências de SHA-256 ao vivo; em 20/11/2026, com as células da estatística descritiva e o log `logs/execucao_final.out`: 17 s, 84 células, uma acima de 3 s (4 s, com a B1 treinando); em 21/11/2026, depois do teste único do ajuste fino: 16 s, 85 células, uma acima de 3 s (4 s, nas bibliotecas), sem "SEM REGISTRO", com as medidas do teste e do relato das variantes A e B1 lidas do disco e o SHA-256 conferido ao vivo (20º uso do teste); de novo em 21/11/2026, depois das correções da 7.13, com os gráficos agregados da dependência do SHAP lidos de `dependencia_faixas_*.csv`: 18 s, 85 células, uma acima de 3 s (5 s, nas bibliotecas), sem "SEM REGISTRO" (24º uso do teste); em 03/12/2026, depois da correção da QP2: 15 s, 85 células, nenhuma acima de 3 s, sem "SEM REGISTRO" (26º uso do teste):

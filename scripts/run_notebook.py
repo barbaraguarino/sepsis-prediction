@@ -6,7 +6,7 @@ Uso (da raiz do projeto, com o .venv ativo):
 Com --from, roda só as seções 2.1 e 2.2 (bibliotecas e funções de apoio, até o título "### 2.3") e depois as
 células do título --from até --stop-at. Serve às etapas que só leem do disco, como o bootstrap (5.11), que não
 podem refazer a avaliação no teste:
-    python scripts/run_notebook.py --from "**Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
+    python scripts/run_notebook.py --from "#### Teste da hipótese da QP1" --stop-at "### 3.3" > logs/bootstrap.out 2>&1
 
 Com --with-data (só junto com --from), roda também a seção 2.3 inteira (dados, variáveis e representações já
 gravadas) e pula da 2.4 até o título --from: a busca, os retreinos e a avaliação no teste não rodam. Serve à
@@ -23,14 +23,14 @@ Com mais de um par --from/--stop-at (na ordem do caderno, um --stop-at para cada
 rodam as seções 2.1 e 2.2 (e a 2.3, com --with-data) e depois só as células de cada trecho; as do meio são puladas.
 Serve à execução única no teste do ajuste fino (5.13), que grava na mesma execução, e num só uso do teste, as
 células da estatística descritiva e as do ajuste fino:
-    python scripts/run_notebook.py --from "**Estatística descritiva da coorte" --stop-at "**Teste da hipótese da QP1" \
-        --from "**Modelo com ajuste fino" --stop-at "### 3.4" --with-data --save-outputs > logs/finetune_teste.out 2>&1
+    python scripts/run_notebook.py --from "#### Estatística descritiva da coorte" --stop-at "#### Teste da hipótese da QP1" \
+        --from "#### Modelo com ajuste fino" --stop-at "### 3.4" --with-data --save-outputs > logs/finetune_teste.out 2>&1
 
 Com --no-save-from (só junto com --save-outputs), as células a partir desse título continuam rodando, mas a saída
 delas no caderno fica como estava. Serve à execução final (5.14, parte 2), que grava o caderno inteiro sem as saídas
 do ajuste fino, que só entram depois do teste único de 21/11/2026 (A-156):
-    python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" \
-        --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+    python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### Modelo com ajuste fino" \
+        --stop-at "#### Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 
 Serve para a execução longa das representações das notas (§13, "Execução em segundo plano"): o processo
 não depende do DataSpell e pode ser retomado rodando o mesmo comando. As células são as do próprio
