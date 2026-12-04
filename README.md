@@ -1,168 +1,277 @@
 # Sepsis Prediction
 
-Este repositório traz o estudo de predição de sepse de início hospitalar no MIMIC-III, que compara um XGBoost só com dados estruturados e um XGBoost com dados estruturados e notas clínicas. Todo o estudo está no caderno [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb).
+![Python 3.14.4](figuras/selos/python.svg) ![Jupyter](figuras/selos/jupyter.svg) ![PostgreSQL 18.6](figuras/selos/postgresql.svg) ![XGBoost](figuras/selos/xgboost.svg) ![ClinicalBERT](figuras/selos/clinicalbert.svg) ![PyTorch](figuras/selos/pytorch.svg) ![MIMIC-III 1.4](figuras/selos/mimic.svg) [![Licença MIT](figuras/selos/licenca.svg)](LICENSE)
 
-## Motivação e Objetivo
+## Introdução
 
-A sepse é uma disfunção orgânica com risco de vida causada por uma resposta desregulada do organismo a uma infecção. Na prática, ela é reconhecida quando um paciente com infecção suspeita tem um aumento agudo de pelo menos 2 pontos no escore SOFA (*Sequential Organ Failure Assessment*), que soma a disfunção de seis sistemas do corpo (SINGER et al., 2016). Este estudo trata da sepse de início hospitalar (*hospital-onset sepsis*, HOS), que se desenvolve mais de 48 horas depois da admissão no hospital, ao contrário da sepse que o paciente já traz ao chegar (GINESTRA et al., 2024).
+Este estudo pergunta se o texto que a equipe de saúde escreve no prontuário ajuda a prever a sepse que começa durante a internação. Para isso, compara dois modelos XGBoost, um algoritmo de aprendizado de máquina feito de muitas árvores de decisão. Um usa só dados estruturados, como sinais vitais e exames. O outro usa esses dados e também as notas clínicas. Todo o estudo está no caderno [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb), e este texto indica a seção do caderno de cada resultado.
 
-A distinção importa porque os pacientes com HOS têm desfechos piores que os com sepse comunitária. Eles precisam mais de ventilação mecânica e de internação em Unidade de Terapia Intensiva (UTI), ficam internados por mais tempo e morrem mais (GINESTRA et al., 2024), com maior custo hospitalar (PAGE; DONNELLY; WANG, 2015). O reconhecimento também é mais difícil. O paciente já internado costuma ter alterações causadas pela doença que motivou a internação, e os sinais novos se confundem com os antigos, o que atrasa o tratamento (GINESTRA et al., 2024).
+A sepse é uma reação grave do corpo a uma infecção, que faz falhar órgãos como o pulmão, o rim ou o fígado. Pelo consenso Sepsis-3, ela é reconhecida quando um paciente com infecção suspeita sobe pelo menos 2 pontos no escore SOFA (*Sequential Organ Failure Assessment*), que mede a falha de seis sistemas do corpo (SINGER et al., 2016).
 
-O prontuário eletrônico reúne dados estruturados, como sinais vitais e exames, e notas clínicas em texto livre (YAN; GUSTAD; NYTRØ, 2022). A maioria dos modelos de predição de sepse usa só os dados estruturados (AMROLLAHI et al., 2020), embora haja evidência de que as notas trazem informação complementar (AMROLLAHI et al., 2020; YAN; GUSTAD; NYTRØ, 2022). Nos trabalhos revisados, esse ganho não foi avaliado para a HOS como entidade distinta, com o tempo contado a partir da admissão hospitalar, nem foram examinados os casos em que o texto muda a predição.
+A sepse de início hospitalar (*hospital-onset sepsis*, HOS) começa mais de 48 horas depois da admissão no hospital. A sepse comunitária, ao contrário, já está presente quando o paciente chega (GINESTRA et al., 2024).
 
-O objetivo do estudo é avaliar o valor incremental da informação extraída de notas clínicas, em relação aos dados estruturados, para a predição de HOS em pacientes adultos de UTI. Para isso, compara um modelo só com dados estruturados e um modelo combinado, com dados estruturados e notas, e caracteriza os casos em que o texto altera a predição.
+## Motivação
 
-Na formulação GQM (*Goal-Question-Metric*), o estudo analisa dois modelos preditivos de HOS, só com dados estruturados e combinado, com o propósito de avaliar o valor incremental agregado pelas notas clínicas. Esse valor é medido pelo desempenho preditivo, expresso pela área sob a curva de precisão–revocação (AUPRC), e pela mudança de predição caso a caso, do ponto de vista do pesquisador em aprendizado de máquina aplicado à saúde. O contexto são os pacientes adultos cuja primeira passagem pela UTI começa até 48 horas depois da admissão hospitalar, sem sepse iniciada nessas 48 horas, na base MIMIC-III.
+A sepse mata. Mesmo uma falha pequena de órgão no momento da suspeita de infecção já se associa a mortalidade hospitalar acima de 10% (SINGER et al., 2016).
 
-O objetivo se desdobra em duas perguntas de pesquisa. A QP1, confirmatória, pergunta qual é o valor incremental da informação extraída das notas clínicas, em relação aos dados estruturados, para a predição de HOS em pacientes adultos de UTI sem sepse iniciada na janela de observação. Ela tem hipótese formal, testada pela diferença de AUPRC no conjunto de teste. A QP2, exploratória, pergunta em quais casos específicos essa informação textual altera a predição do modelo. Não tem hipótese e é respondida pela inspeção, por regras, dos pacientes em que os dois modelos discordam.
+A HOS é mais grave que a sepse comunitária. Os pacientes com HOS têm duas vezes mais chance de precisar de ventilação mecânica e de Unidade de Terapia Intensiva (UTI), ficam internados mais que o dobro do tempo e têm duas vezes mais chance de morrer (GINESTRA et al., 2024). O custo hospitalar também é maior (PAGE; DONNELLY; WANG, 2015). Na UTI, 48,7% dos casos de sepse com disfunção orgânica começam no hospital (intervalo de confiança de 95%, IC 95%: 38,3–59,3%), e a mortalidade desse grupo é de cerca de 52,3% (IC 95%: 43,4–61,1%) (MARKWART et al., 2020).
+
+A HOS também é mais difícil de reconhecer. Os sinais novos se confundem com os da doença que levou à internação, e o tratamento atrasa (GINESTRA et al., 2024).
+
+O prontuário eletrônico guarda dados estruturados e notas clínicas em texto livre (YAN; GUSTAD; NYTRØ, 2022). A maioria dos modelos de predição de sepse usa só os dados estruturados, embora as notas tragam informação a mais (AMROLLAHI et al., 2020; YAN; GUSTAD; NYTRØ, 2022). Nos trabalhos revisados, esse ganho não foi medido para a HOS, com o tempo contado da admissão no hospital, nem foram examinados os casos em que o texto muda a predição.
+
+## Objetivo
+
+O objetivo é medir quanto as notas clínicas acrescentam aos dados estruturados na predição de HOS em adultos de UTI, e entender em quais casos o texto muda a predição.
+
+Na formulação GQM (*Goal-Question-Metric*):
+
+- objeto: os dois modelos, só com dados estruturados e combinado;
+- ponto de vista: o do pesquisador em aprendizado de máquina aplicado à saúde;
+- contexto: adultos cuja primeira passagem pela UTI começa até 48 horas depois da admissão, sem sepse nessas 48 horas, no MIMIC-III.
+
+São duas perguntas de pesquisa:
+
+- QP1, confirmatória: qual é o valor incremental das notas clínicas, em relação aos dados estruturados, para prever HOS? Ela tem hipótese formal, testada no conjunto de teste;
+- QP2, exploratória: em quais casos o texto muda a predição do modelo? Ela não tem hipótese.
+
+A AUPRC, a medida principal, está explicada em [Medidas de desempenho](#medidas-de-desempenho).
 
 ## Descrição do Dataset
 
 ### Descrição dos dados
 
-Para responder às duas perguntas, o estudo usou o MIMIC-III (*Medical Information Mart for Intensive Care III*), versão 1.4 (JOHNSON; POLLARD; MARK, 2016b). A base reúne dados desidentificados de pacientes internados em unidades de cuidados críticos do Beth Israel Deaconess Medical Center, em Boston (EUA), entre 2001 e 2012 (JOHNSON et al., 2016a). Nos mesmos pacientes, ela traz dados estruturados e notas clínicas em texto livre, as duas fontes comparadas no estudo. A base foi instalada localmente no PostgreSQL, com os conceitos derivados do mimic-code, como descrito em [Como reproduzir](#como-reproduzir).
+Os dados vêm do [MIMIC-III](https://physionet.org/content/mimiciii/1.4/) (*Medical Information Mart for Intensive Care III*), versão 1.4 (JOHNSON; POLLARD; MARK, 2016b), distribuído pelo PhysioNet. São dados desidentificados de pacientes de UTI do Beth Israel Deaconess Medical Center, em Boston (EUA), de 2001 a 2012 (JOHNSON et al., 2016a), com dados estruturados e notas clínicas dos mesmos pacientes.
 
-A unidade de análise é o paciente, representado pela internação hospitalar que contém a sua primeira passagem pela UTI. Cada paciente corresponde a uma linha, uma predição e uma contagem. O tempo zero ($t_0$) é a admissão hospitalar, e a predição é feita ao fim das primeiras 48 horas da internação, no instante $t_0 + 48$ h. Os critérios de inclusão e exclusão foram aplicados na ordem da Tabela 1.
+Cada paciente entra uma vez, pela internação em que passou pela UTI pela primeira vez. O relógio começa na admissão no hospital, o tempo zero ($t_0$). Os modelos olham só as primeiras 48 horas, a janela de observação, e fazem uma única predição no fim dela, em $t_0 + 48$ h.
 
-*Tabela 1 — Fluxograma da coorte.*
+A Figura 1 mostra quem entrou no estudo. Dos 46.520 pacientes da base, ficaram 19.840. O critério 3 usa o $\Delta t$, o tempo entre a admissão no hospital e a entrada na UTI.
 
-| Etapa | Restam | Saem |
-|---|---|---|
-| Pacientes no MIMIC-III | 46.520 | — |
-| 1. Inclusão: primeira passagem pela UTI | 46.476 | 44 |
-| 2. Inclusão: idade ≥ 18 anos na admissão | 38.508 | 7.968 |
-| 3. Inclusão: entrada na UTI até 48 h depois da admissão ($\Delta t \le 48$ h) | 33.183 | 5.325 |
-| 4. Exclusão: óbito ou alta antes de $t_0 + 48$ h | 29.773 | 3.410 |
-| 5. Exclusão: sepse iniciada antes do fim da janela de observação | 19.840 | 9.933 |
+![Fluxograma da coorte](figuras/fluxograma.png)
 
-Fonte: elaboração própria; saída do caderno (seção 2.3.8).
+Figura 1 — Fluxograma da coorte. As caixas azuis mostram quantos pacientes restam, e as cinza, quantos saem em cada critério. Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 
-O rótulo vale 1 quando o paciente desenvolve HOS depois da janela de observação, pelos critérios do Sepsis-3 (SINGER et al., 2016), operacionalizados com base em SEYMOUR et al. (2016). O primeiro critério é a infecção suspeita, isto é, um antibiótico novo combinado com a coleta de uma cultura, com até 24 h ou 72 h entre os dois, conforme a ordem. O segundo é o aumento de pelo menos 2 pontos no SOFA, calculado hora a hora entre 48 h antes e 24 h depois do início da infecção. Na coorte final, 1.772 dos 19.840 pacientes tiveram HOS (8,93%).
+O rótulo diz se o paciente teve HOS depois da janela, pelos critérios do Sepsis-3 (SINGER et al., 2016), aplicados como em SEYMOUR et al. (2016). Primeiro vem a infecção suspeita, um antibiótico novo e uma cultura, o exame que procura o microrganismo, com a cultura até 24 h depois do antibiótico ou o antibiótico até 72 h depois da cultura. Depois vem a subida de pelo menos 2 pontos no SOFA, entre 48 h antes e 24 h depois da infecção. Na coorte final, 1.772 dos 19.840 pacientes tiveram HOS (8,93%). O tempo até a HOS varia de paciente para paciente, como mostra a Figura 2.
 
-Todas as entradas dos modelos vêm da janela de observação, $[t_0, t_0 + 48\text{ h})$. Os dois modelos recebem as mesmas 15 variáveis estruturadas, que são a idade, o sexo e o pior valor da janela das variáveis dos seis componentes do SOFA (SINGER et al., 2016). Essas variáveis são PaO₂, FiO₂ e ventilação mecânica; plaquetas; bilirrubina; pressão arterial média e as doses de dopamina, dobutamina, epinefrina e norepinefrina; Escala de Coma de Glasgow; creatinina e débito urinário.
+![Horizonte de predição](figuras/horizonte.png)
 
-Só o modelo combinado recebe também o texto, formado pelas notas clínicas disponíveis na janela, salvo o resumo de alta. As notas são representadas por vetores de 768 dimensões do ClinicalBERT (ALSENTZER et al., 2019). O valor 768 é o tamanho da camada no arquivo de configuração do *checkpoint* fixado, a revisão `0aa3af6`, que também fixa o limite de 512 *tokens* por entrada.
+Figura 2 — Horizonte de predição, o tempo entre o fim da janela e o início da HOS, em faixas de 24 h, nos pacientes com HOS da coorte e do teste. Barras à esquerda são casos que começaram mais cedo. Fonte: elaboração própria; saída do caderno (seção 3.2.3).
+
+Os dois modelos recebem as mesmas 15 variáveis estruturadas, e só o combinado recebe o texto, como mostra a Tabela 1. O texto passa pelo ClinicalBERT, um modelo de linguagem treinado com notas clínicas, que transforma cada trecho em 768 números (ALSENTZER et al., 2019).
+
+Tabela 1 — Entradas dos modelos, agrupadas pelos seis componentes do SOFA (SINGER et al., 2016). Das variáveis clínicas, entra o pior valor na janela de observação.
+
+| Grupo | Entrada | Só estruturado | Combinado |
+|---|---|:---:|:---:|
+| Demografia | Idade e sexo | ✓ | ✓ |
+| Respiratório | PaO₂, FiO₂ e ventilação mecânica | ✓ | ✓ |
+| Coagulação | Plaquetas | ✓ | ✓ |
+| Fígado | Bilirrubina | ✓ | ✓ |
+| Cardiovascular | Pressão arterial média e doses de dopamina, dobutamina, epinefrina e norepinefrina | ✓ | ✓ |
+| Sistema nervoso | Escala de Coma de Glasgow | ✓ | ✓ |
+| Renal | Creatinina e débito urinário | ✓ | ✓ |
+| Texto | Notas clínicas da janela, salvo o resumo de alta, pelo ClinicalBERT (ALSENTZER et al., 2019) | — | ✓ |
+| **Total** | | **15** | **15 + 768 = 783** |
+
+Fonte: elaboração própria.
 
 ### Etapas de preparação dos dados ou pré-processamento
 
-A extração foi feita em SQL, só de leitura, com os critérios 1 a 4, e o resto foi feito em pandas, nas células do caderno. A idade foi contada em anos completos, e as idades desidentificadas, acima de 89 anos, passaram a valer 90 (JOHNSON et al., 2016a). O rótulo e o critério 5 vieram dos episódios de infecção suspeita, do SOFA hora a hora e da subida de 2 pontos, com as convenções do mimic-code. De cada variável estruturada ficou o pior valor na janela. Os valores impossíveis viraram ausentes pelos limites dos scripts do mimic-code, e os ausentes continuaram ausentes nos XGBoost, que os tratam de forma nativa.
+A extração foi feita em SQL, só de leitura, e o resto em pandas, nas células do caderno. A Tabela 2 resume cada etapa e onde ela está no caderno.
 
-Das notas, entraram as que ficaram disponíveis dentro da janela, sem as marcadas como erro. As sentenças com "sepsis" ou "septic" foram removidas, para que o texto não entregasse o rótulo (WANG et al., 2022). As categorias de nota entraram por cobertura de pelo menos 5% dos pacientes, calculada só no treino. Cada nota foi dividida em blocos de até 128 *tokens*, e o vetor de cada bloco é o do *token* [CLS] da última camada do ClinicalBERT, usado só em inferência. A nota é representada pela média dos seus blocos, como AMROLLAHI et al. (2020) fazem dentro de cada nota, e o paciente, pela média das suas notas. Por decisão do estudo, todas as notas têm o mesmo peso.
+Tabela 2 — Etapas de preparação dos dados.
 
-Os pacientes foram divididos em treino (80%) e teste (20%), com estratificação pelo rótulo e semente 42. Testes automáticos de vazamento, em sete regras, rodam no caderno a cada execução.
+| Etapa | O que foi feito | Seção do caderno |
+|---|---|---|
+| Seleção | Critérios 1 a 4 da Figura 1 | 2.3.2 |
+| Idade | Em anos completos. Acima de 89 anos, a base esconde a idade, que passou a valer 90 (JOHNSON et al., 2016a) | 2.3.3 |
+| Rótulo e critério 5 | Infecção suspeita e subida do SOFA hora a hora, com as regras do mimic-code | 2.3.5 a 2.3.7 |
+| Variáveis | Pior valor de cada variável na janela. Valores impossíveis viraram ausentes, e o XGBoost lida com ausentes | 2.3.9 |
+| Divisão | 80% treino e 20% teste, com a mesma proporção de HOS nos dois e semente 42 | 2.3.10 |
+| Notas | Só as escritas dentro da janela, nos tipos de nota presentes em pelo menos 5% dos pacientes do treino | 2.3.12 |
+| Texto | Frases com "sepsis" ou "septic" removidas, para não entregar a resposta (WANG et al., 2022). Notas cortadas em blocos de até 128 *tokens*, os pedaços de palavra que o modelo lê | 2.3.13 |
+| Representação | Cada bloco vira 768 números no ClinicalBERT, sem treiná-lo de novo. As médias por nota e por paciente, como em AMROLLAHI et al. (2020), estão na [Formalização matemática](#formalização-matemática) | 2.3.15 |
+
+Fonte: elaboração própria.
+
+A cada execução, testes automáticos conferem sete regras contra vazamento, e todas passaram, isto é, contra o modelo receber informação que entrega a resposta ou que ainda não existiria no momento da predição (seção 2.2.13).
 
 ### Link para a versão disponibilizada do dataset
 
-O MIMIC-III Clinical Database, versão 1.4, está no PhysioNet (POLLARD et al., 2026), em <https://doi.org/10.13026/C2XW26> (JOHNSON; POLLARD; MARK, 2016b).
-
-A base é de acesso restrito. Ela exige credenciamento no PhysioNet e a assinatura do termo de uso, que proíbe dar acesso aos dados a terceiros e tentar identificar pacientes (PHYSIONET, 2026). Por isso, **nenhum dado do MIMIC-III está neste repositório**, nem tabelas, nem notas, nem predições por paciente. As saídas gravadas do caderno mostram só agregados.
+O [MIMIC-III Clinical Database, versão 1.4](https://doi.org/10.13026/C2XW26) (JOHNSON; POLLARD; MARK, 2016b) está no PhysioNet (POLLARD et al., 2026). O acesso exige credenciamento e a assinatura do [termo de uso](https://physionet.org/content/mimiciii/view-dua/1.4/), que proíbe repassar os dados e tentar identificar pacientes (PHYSIONET, 2026). Por isso, nenhum dado do MIMIC-III está neste repositório, e o caderno mostra só agregados.
 
 ### Limitações e possíveis vieses
 
-Os dados vêm de um único hospital, de 2001 a 2012, e o estudo teve só validação interna, de modo que o desempenho pode não se manter em outro hospital, período ou prática de registro. O critério 4 tende a excluir os pacientes que pioram e morrem cedo, o que é um viés de seleção. A prevalência de HOS (8,93%) fica acima da referência de cerca de 5,7% (MARKWART et al., 2020). A diferença é compatível com um rótulo mais amplo que a sepse clínica, mas também com população e definição diferentes. Como o componente do SOFA sem medida vale 0 ponto, o critério 5 e o rótulo podem ter sido inflados. Por fim, o ClinicalBERT foi pré-treinado com as notas do próprio MIMIC-III, inclusive as dos pacientes do teste, sem os rótulos (ALSENTZER et al., 2019).
+- O critério 4 tira quem morreu ou teve alta antes de 48 h. Isso exclui os pacientes que pioram muito cedo, um viés de seleção.
+- A HOS apareceu em 8,93% da coorte, acima da referência de cerca de 5,7% (MARKWART et al., 2020). O rótulo pode ser mais amplo que a sepse clínica, ou a população e a definição podem ser outras.
+- No SOFA, um componente sem medida vale 0, o que pode inflar o rótulo e o critério 5 da Figura 1, que exclui quem teve sepse antes do fim da janela.
+
+O hospital único e o pré-treino do ClinicalBERT estão em [Ameaças à validade e limitações](#ameaças-à-validade-e-limitações).
 
 ## Modelo de aprendizado de máquina
 
 ### Formalização matemática
 
-Com esses dados, a tarefa é uma classificação binária, com uma predição por paciente no instante $t_0 + 48$ h. Para cada paciente $i$ da coorte, definem-se:
+Para cada paciente $i$:
 
-- $y_i \in \{0, 1\}$ é o rótulo: 1 se o paciente desenvolve HOS depois da janela de observação, 0 caso contrário;
-- $\mathbf{x}_i \in \mathbb{R}^{15}$ é o vetor das 15 variáveis estruturadas da janela (uma componente pode ficar ausente);
-- $\mathbf{z}_i \in \mathbb{R}^{768}$ é a representação das notas do paciente, definida abaixo.
+- $y_i$ vale 1 se ele teve HOS depois da janela e 0 se não;
+- $\mathbf{x}_i \in \mathbb{R}^{15}$ são as 15 variáveis estruturadas da Tabela 1;
+- $\mathbf{z}_i \in \mathbb{R}^{768}$ são os 768 números do texto.
 
-Para a representação do texto, seja $N_i$ o conjunto das notas do paciente $i$ na janela, nas categorias escolhidas, e $B_n$ o conjunto dos blocos de até 128 *tokens* da nota $n$. Seja ainda $\mathbf{h}(b) \in \mathbb{R}^{768}$ o vetor do *token* [CLS] na última camada do ClinicalBERT para o bloco $b$. A representação do paciente é
+O vetor do texto é a média das notas, e cada nota é a média dos seus blocos:
 
 $$\mathbf{z}_i = \frac{1}{|N_i|} \sum_{n \in N_i} \left( \frac{1}{|B_n|} \sum_{b \in B_n} \mathbf{h}(b) \right)$$
 
-Em palavras, o vetor de cada nota é a média dos vetores dos seus blocos, e o do paciente é a média dos vetores das suas notas, de modo que toda nota pesa igual, seja curta ou longa. Os termos $|N_i|$ e $|B_n|$ são as quantidades de notas e de blocos. Sem nenhuma nota, as 768 componentes de $\mathbf{z}_i$ ficam ausentes.
+em que $N_i$ são as notas do paciente, $B_n$ são os blocos da nota $n$ e $\mathbf{h}(b)$ são os 768 números do bloco $b$. Assim, nota curta e nota longa pesam igual. Sem nenhuma nota, $\mathbf{z}_i$ fica ausente.
 
-Os dois modelos comparados usam o mesmo algoritmo, o XGBoost, que soma as saídas de $K$ árvores de decisão, cada uma corrigindo o erro das anteriores:
+O XGBoost soma $K$ árvores, e a função logística $\sigma$ transforma a soma numa probabilidade de HOS entre 0 e 1:
 
 $$\hat{p}_i = \sigma\!\left( \sum_{k=1}^{K} f_k(\mathbf{u}_i) \right), \qquad \sigma(s) = \frac{1}{1 + e^{-s}}$$
 
-em que $\hat{p}_i$ é a probabilidade estimada de HOS, $f_k$ é a $k$-ésima árvore, $K$ é o número de árvores (`n_estimators`) e $\sigma$ é a função logística, que leva a soma das árvores para o intervalo de 0 a 1. O que distingue os dois tratamentos é a entrada $\mathbf{u}_i$. No modelo só estruturado, $\mathbf{u}_i = \mathbf{x}_i$, com 15 entradas. No modelo combinado, $\mathbf{u}_i = [\mathbf{x}_i; \mathbf{z}_i]$ é a concatenação das duas listas, com 15 + 768 = 783 entradas (QIN et al., 2021).
-
-As árvores são ajustadas minimizando a entropia cruzada binária no treino, que pune mais quanto mais confiante e errada for a probabilidade:
+O modelo só estruturado usa $\mathbf{u}_i = \mathbf{x}_i$. O combinado junta os dois vetores, $\mathbf{u}_i = [\mathbf{x}_i; \mathbf{z}_i]$ (QIN et al., 2021). As árvores são treinadas para reduzir a entropia cruzada binária, um erro que cresce quando o modelo erra com muita confiança:
 
 $$\mathcal{L} = -\frac{1}{n} \sum_{i=1}^{n} \left[ y_i \log \hat{p}_i + (1 - y_i) \log (1 - \hat{p}_i) \right]$$
 
-com $n$ o número de pacientes do treino.
+O paciente recebe alerta quando $\hat{p}_i \ge \tau$. O limiar $\tau$ é escolhido no treino. Entre os limiares com sensibilidade de pelo menos 0,80, vence o de maior F1 e, em empate, o maior.
 
-O paciente é classificado como positivo quando $\hat{p}_i \ge \tau$. O limiar $\tau$ de cada modelo é escolhido nas predições fora da dobra do treino. Entre os valores com sensibilidade de pelo menos 0,80, vence o de maior F1 e, em empate, o maior.
+A QP1 é testada pela diferença de AUPRC entre os dois modelos, $\delta = AUPRC_{comb} - AUPRC_{est}$:
 
-A hipótese da QP1 é formulada sobre $\delta = AUPRC_{comb} - AUPRC_{est}$, a diferença de AUPRC entre o modelo combinado e o só estruturado nos mesmos pacientes do teste:
-
-- $H_0$: $\delta = 0$ (as notas não mudam a AUPRC);
+- $H_0$: $\delta = 0$, as notas não mudam a AUPRC;
 - $H_1$: $\delta \ne 0$ (bicaudal, $\alpha = 0{,}05$).
 
-$H_0$ é rejeitada quando o intervalo de confiança de 95% de $\delta$ não contém o zero.
+$H_0$ é rejeitada se o IC 95% de $\delta$ não incluir o zero.
 
-O XGBoost é o mesmo nos dois tratamentos, para que a diferença de desempenho reflita só a presença das notas. Ele trata valores ausentes de forma nativa e foi usado por QIN et al. (2021), que combinam texto e dados estruturados na predição de sepse. O ClinicalBERT foi pré-treinado com notas clínicas do próprio MIMIC-III (ALSENTZER et al., 2019) e roda localmente, sem enviar texto a serviços externos. Nenhuma técnica de rebalanceamento de classes foi usada. O desbalanceamento é tratado pela AUPRC, pela estratificação e pelo limiar, e rebalancear exigiria recalibrar as probabilidades (COLLINS et al., 2024).
+### Algoritmo e modelos de comparação
 
-Duas referências de comparação entram de forma descritiva, fora do teste de hipótese. A regressão logística com regularização L2 usa só as 15 variáveis estruturadas, com imputação pela mediana e padronização ajustadas só nas dobras de treino. O qSOFA é um escore clínico sem treino, que dá 1 ponto para cada critério (frequência respiratória ≥ 22/min, pressão sistólica ≤ 100 mmHg, Glasgow ≤ 13), com corte de 2 ou mais pontos (SEYMOUR et al., 2016).
+Os dois modelos da QP1 usam o mesmo XGBoost, para que a única diferença entre eles seja o texto. O XGBoost lida com valores ausentes sem preparo extra e foi usado por QIN et al. (2021) para juntar texto e dados estruturados. O ClinicalBERT foi treinado com notas do próprio MIMIC-III (ALSENTZER et al., 2019) e roda no computador, sem mandar texto para fora. Os casos de HOS não foram repetidos para equilibrar as classes, porque isso distorceria as probabilidades previstas (COLLINS et al., 2024).
 
-Um terceiro XGBoost combinado, exploratório, usa o ClinicalBERT ajustado à tarefa com os rótulos do treino, em vez de só em inferência. Cada paciente do treino recebe a representação de um ajuste feito sem ele. Das duas variantes, a A segue o que foi fixado no plano, e a B1 usa como entrada o escore de HOS do texto por paciente, como no FBERTM de QIN et al. (2021). O modelo é descritivo, foi avaliado no teste uma única vez e não muda nenhum resultado dos modelos principais. No teste, as duas variantes ficaram abaixo do combinado sem ajuste fino, como mostra a seção Avaliação.
+A Tabela 3 mostra todos os modelos avaliados. Só os dois primeiros respondem à QP1.
+
+Tabela 3 — Modelos avaliados.
+
+| Papel | Modelo | Entrada | Para que serve | Seção do caderno |
+|---|---|---|---|---|
+| QP1 | XGBoost só estruturado | 15 variáveis | Base da comparação | 3.1.1 a 3.2.2 |
+| QP1 | XGBoost combinado | 15 variáveis e 768 números do texto, 783 entradas | Mede o ganho das notas | 3.1.1 a 3.2.2 |
+| Referência | Regressão logística com regularização L2 | 15 variáveis | Compara com um modelo mais simples | 3.1.1 a 3.2.2 |
+| Referência | qSOFA | Frequência respiratória ≥ 22/min, pressão sistólica ≤ 100 mmHg e Glasgow ≤ 13, 1 ponto cada, alerta com 2 ou mais (SEYMOUR et al., 2016) | Compara com um escore de beira de leito, sem treino | 3.2.2 |
+| Descritivo | Combinado com mascaramento | Notas sem os nomes de antibiótico e cultura, que fazem parte do rótulo | Verifica se o ganho vem só dessas palavras | 3.2.1 |
+| Exploratório | Ajuste fino, variante A | 15 variáveis e o texto pelo ClinicalBERT ajustado à tarefa | Verifica se adaptar o ClinicalBERT ajuda | 3.3.9 a 3.3.11 |
+| Exploratório | Ajuste fino, variante B1 | 15 variáveis e o texto resumido num único escore de risco, como no FBERTM de QIN et al. (2021) | Verifica se o texto ajuda como um único número | 3.3.13 |
+
+Fonte: elaboração própria.
+
+O ajuste fino treina de novo o ClinicalBERT com os rótulos do treino. Para não haver vazamento, cada paciente do treino recebe os números de um ajuste feito sem ele.
 
 ### Método de validação
 
-A validação partiu de uma divisão única em treino (80%) e teste (20%), por paciente e estratificada pelo rótulo (semente 42), de modo que nenhum paciente aparece nos dois conjuntos. Dentro do treino, uma validação cruzada estratificada de 5 dobras, as mesmas para todos os modelos, serviu à busca de hiperparâmetros e à escolha do limiar. Toda etapa que aprende com os dados, como a imputação, a padronização e a escolha das categorias de nota, foi ajustada só nas dobras de treino de cada rodada. Depois, cada modelo foi retreinado no treino inteiro, com os hiperparâmetros e o limiar escolhidos. O teste foi usado uma única vez, na avaliação final, com os modelos congelados antes, e nenhuma decisão de modelagem usou o teste.
+Os pacientes foram divididos uma única vez, 80% para treino e 20% para teste, e ninguém aparece nos dois. Dentro do treino, uma validação cruzada de 5 dobras escolheu os hiperparâmetros e o limiar, como mostra a Figura 3, em [Avaliação](#amostras-usadas-para-treinamento-validação-e-teste). Tudo o que aprende com os dados foi ajustado só no treino de cada rodada. No fim, cada modelo foi treinado de novo com todo o treino, congelado e avaliado no teste uma única vez.
 
-O desenho é pareado. Os dois tratamentos foram avaliados nos mesmos pacientes do teste, e o intervalo de $\delta$ vem de um *bootstrap* pareado e estratificado pelo rótulo, que sorteia pacientes com reposição B = 10.000 vezes (semente 42) e usa os percentis 2,5% e 97,5%.
+O IC 95% vem de um *bootstrap*. Os pacientes do teste são sorteados de novo, com reposição, 10.000 vezes (semente 42), e $\delta$ é recalculado em cada sorteio. O intervalo vai do percentil 2,5% ao 97,5%. Os dois modelos usam os mesmos sorteios, o que torna a comparação pareada.
 
 ### Hiperparâmetros
 
-A busca foi aleatória, com 50 combinações sorteadas com a semente 42, as mesmas nos dois XGBoost, e venceu a de maior AUPRC média nas 5 dobras. O objetivo foi `binary:logistic`, a entropia cruzada binária, com `tree_method="hist"`, e os demais hiperparâmetros ficaram no padrão da biblioteca.
+Hiperparâmetros são escolhas de configuração que o modelo não aprende sozinho, como a profundidade das árvores. Foram testadas 50 combinações sorteadas (semente 42), as mesmas nos dois XGBoost, e venceu a de maior AUPRC média nas 5 dobras, sem uso do teste. O objetivo do XGBoost foi `binary:logistic`, com `tree_method="hist"`, e o resto ficou no padrão da biblioteca. A Tabela 4 mostra o que foi buscado.
 
-| Hiperparâmetro | Faixa |
-|---|---|
-| `max_depth` (profundidade máxima da árvore) | inteiro de 3 a 8 |
-| `min_child_weight` (peso mínimo por folha) | 1 a 10 |
-| `gamma` (redução mínima da perda para dividir um nó) | 0 a 5 |
-| `learning_rate` (taxa de aprendizado) | 0,01 a 0,3, em escala logarítmica |
-| `n_estimators` (número de árvores, $K$) | inteiro de 100 a 1.000 |
-| `subsample` (fração de pacientes por árvore) | 0,6 a 1,0 |
-| `colsample_bytree` (fração de variáveis por árvore) | 0,3 a 1,0 |
+Tabela 4 — Hiperparâmetros buscados, o que cada um controla e a faixa da busca.
 
-Na regressão logística, o inverso da força da regularização, `C`, foi escolhido entre 10⁻⁴ e 10², em potências de 10. Foram escolhidas a combinação 37 no XGBoost só estruturado, a combinação 5 no combinado e `C` = 0,01 na regressão logística. Os valores de cada combinação estão na seção 2.4 do caderno.
+| Modelo | Hiperparâmetro | O que controla | Faixa da busca |
+|---|---|---|---|
+| XGBoost | `max_depth` | Profundidade máxima de cada árvore. Árvores mais fundas captam combinações entre variáveis, mas se ajustam mais ao treino | inteiro de 3 a 8 |
+| XGBoost | `min_child_weight` | Peso mínimo de pacientes numa folha. Valores maiores deixam a árvore mais conservadora | 1 a 10 |
+| XGBoost | `gamma` | Redução mínima da perda para dividir um nó. Valores maiores evitam divisões que quase não ajudam | 0 a 5 |
+| XGBoost | `learning_rate` | Taxa de aprendizado, o quanto cada árvore nova corrige as anteriores | 0,01 a 0,3, em escala logarítmica |
+| XGBoost | `n_estimators` | Número de árvores, o $K$ da fórmula | inteiro de 100 a 1.000 |
+| XGBoost | `subsample` | Fração dos pacientes sorteada para construir cada árvore | 0,6 a 1,0 |
+| XGBoost | `colsample_bytree` | Fração das entradas sorteada para construir cada árvore | 0,3 a 1,0 |
+| Regressão logística | `C` | Inverso da força da regularização L2. Valores menores deixam o modelo mais simples | 10⁻⁴ a 10², em potências de 10 |
+
+Fonte: elaboração própria; caderno (seção 2.4).
+
+Venceram a combinação 37 no XGBoost só estruturado, a 5 no combinado e `C` = 0,01 na regressão logística. Os valores estão na seção 2.4 do caderno, e a escolha, na seção 3.1.1.
 
 ### Medidas de desempenho
 
-A medida principal é a AUPRC, a área sob a curva de precisão–revocação, calculada como precisão média (`average_precision_score`). Com a HOS em cerca de 9% dos pacientes, a AUPRC mostra melhor que a AUROC o desempenho na classe rara, e um modelo que sorteia ao acaso tem AUPRC próxima da prevalência. As medidas secundárias são a AUROC, a área sob a curva ROC, e, no limiar, a sensibilidade, a especificidade, a precisão ou valor preditivo positivo (VPP), o F1 e a acurácia, mais a matriz de confusão. A calibração foi medida pelo *Brier Score* e pela curva de calibração suavizada (LOWESS). Todas as medidas foram calculadas no conjunto de teste, com intervalo de confiança de 95% do mesmo *bootstrap* pareado.
+A medida principal é a AUPRC. Ela resume, em todos os limiares, quantos alertas acertam, a precisão, e quantos pacientes com HOS são encontrados, a revocação, que é o mesmo que sensibilidade. Com a HOS em cerca de 9% dos pacientes, ela mostra melhor que a AUROC o desempenho nos casos raros. Um modelo que sorteia ao acaso tem AUPRC próxima da prevalência. A Tabela 5 explica todas as medidas.
+
+Tabela 5 — Medidas de desempenho e o que cada uma mostra.
+
+| Medida | O que mostra | Papel |
+|---|---|---|
+| AUPRC | Área sob a curva que cruza, em todos os limiares, a precisão e a revocação | Principal |
+| AUROC | Área sob a curva ROC, que cruza a sensibilidade e a taxa de falsos positivos em todos os limiares | Secundária |
+| Sensibilidade, ou revocação | Fração dos pacientes com HOS que recebem alerta | Secundária, no limiar |
+| Especificidade | Fração dos pacientes sem HOS que não recebem alerta | Secundária, no limiar |
+| Precisão, ou valor preditivo positivo (VPP) | Fração dos alertas que acertam | Secundária, no limiar |
+| F1 | Média harmônica da precisão e da sensibilidade | Secundária, no limiar |
+| Acurácia | Fração de acertos entre todos os pacientes, alta mesmo com poucos acertos na classe rara | Secundária, no limiar |
+| Matriz de confusão | Contagem de verdadeiros positivos (VP), falsos positivos (FP), falsos negativos (FN) e verdadeiros negativos (VN) | Secundária, no limiar |
+| *Brier Score* | Erro quadrático médio da probabilidade prevista, menor quando o risco previsto bate com o observado | Calibração |
+| Curva de calibração | Risco previsto contra o observado, suavizada pelo LOWESS, uma média local que alisa a curva | Calibração |
+
+Fonte: elaboração própria.
+
+Todas as medidas foram calculadas no conjunto de teste, com IC 95% do *bootstrap*.
 
 ## Avaliação
 
 ### Amostras usadas para treinamento, validação e teste
 
-*Tabela 2 — Conjuntos de dados.*
+A Figura 3 mostra a divisão dos 19.840 pacientes (seção 2.3.10), e a Tabela 6, o tamanho e o uso de cada parte.
 
-| Conjunto | Pacientes | Com HOS | Prevalência | Uso |
-|---|---|---|---|---|
-| Treino | 15.872 | 1.418 | 8,93% | Busca de hiperparâmetros e limiar (validação cruzada de 5 dobras) e retreino final |
-| Validação | as 5 dobras do treino | — | — | Em cada rodada, o modelo treina em 4 dobras e é avaliado na quinta; as predições fora da dobra cobrem cada paciente do treino uma vez |
-| Teste | 3.968 | 354 | 8,92% | Avaliação única dos modelos congelados |
+![Divisão dos pacientes em treino, validação e teste](figuras/divisao.png)
 
-Fonte: elaboração própria; saída do caderno (seção 2.3.10); Análise e Interpretação do Estudo.
+Figura 3 — Divisão dos pacientes. Em cada rodada da validação cruzada, o modelo treina em 4 dobras, em cinza, e é avaliado na quinta, em laranja. O teste fica guardado até o fim. Fonte: elaboração própria; saída do caderno (seção 2.3.10).
 
-Os dois XGBoost e a regressão logística passaram pela mesma busca, nas mesmas dobras, com a mesma regra de limiar. Os modelos escolhidos foram retreinados no treino inteiro e congelados com SHA-256, uma impressão digital dos arquivos que muda se qualquer byte mudar. Depois, foram avaliados uma única vez no teste. As sete regras de vazamento passaram sem violação em todas as execuções.
+Tabela 6 — Conjuntos de dados.
 
-A Figura 1 mostra o horizonte de predição, o tempo entre o fim da janela de observação e o início da HOS, nos pacientes com HOS da coorte e do teste.
+| Conjunto | Pacientes | Com HOS | Prevalência | Uso | Seção do caderno |
+|---|---|---|---|---|---|
+| Treino | 15.872 | 1.418 | 8,93% | Busca de hiperparâmetros e limiar e retreino final | 2.3.10 e 3.1.2 |
+| Validação | as 5 dobras do treino | — | — | Escolha dos hiperparâmetros e do limiar (Figura 3) | 3.1.1 |
+| Teste | 3.968 | 354 | 8,92% | Avaliação única dos modelos congelados | 3.2.2 |
 
-![Horizonte de predição](figuras/horizonte.png)
+Fonte: elaboração própria; saída do caderno (seção 2.3.10).
 
-Figura 1. Horizonte de predição, em faixas de 24 h. Fonte: saída do caderno (seção 3.2, estatística descritiva da coorte).
+### Treinamento e validação cruzada
 
-### Medidas de desempenho
+Já no treino, antes de qualquer uso do teste, o combinado ficou à frente do só estruturado, como mostra a Tabela 7 (seção 3.1.1).
 
-Na validação cruzada, a combinação escolhida teve AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística, em média ± desvio-padrão nas 5 dobras. A Figura 2 mostra a perda por árvore nas 5 rodadas da combinação escolhida.
+Tabela 7 — AUPRC na validação cruzada, em média ± desvio-padrão nas 5 dobras, da combinação escolhida em cada modelo.
+
+| Modelo | Combinação escolhida | AUPRC |
+|---|---|---|
+| XGBoost só estruturado | 37 | 0,231 ± 0,024 |
+| XGBoost combinado | 5 | 0,306 ± 0,022 |
+| Regressão logística | `C` = 0,01 | 0,186 ± 0,011 |
+
+Fonte: elaboração própria; saída do caderno (seção 3.1.1).
+
+A Figura 4 mostra o erro dos dois XGBoost caindo a cada árvore nas 5 rodadas, e a Figura 5, o treino final com todo o treino (seção 3.1.2). Depois, os modelos foram congelados com SHA-256, uma impressão digital que muda se o arquivo mudar.
 
 ![Perda por árvore na validação cruzada](figuras/perda_validacao_cruzada.png)
 
-Figura 2. Perda por árvore (entropia cruzada binária) dos dois XGBoost, no treino (azul) e na validação (laranja). Fonte: saída do caderno (seção 3.1).
+Figura 4 — Erro por árvore dos dois XGBoost na validação cruzada, no treino, em azul, e na validação, em laranja. Quando a curva laranja para de cair, novas árvores já não ajudam em pacientes novos. Fonte: elaboração própria; saída do caderno (seção 3.1.1).
 
-No conjunto de teste, com 3.968 pacientes e 354 com HOS, os intervalos de confiança de 95% (IC 95%) vêm do *bootstrap*.
+![Perda no retreino final](figuras/perda_retreino.png)
 
-*Tabela 3 — Métricas sem limiar no teste.*
+Figura 5 — Erro por árvore no treino final dos dois XGBoost, com todo o treino. Cada curva termina no número de árvores escolhido. Fonte: elaboração própria; saída do caderno (seção 3.1.2).
+
+### Resultados no teste e hipótese da QP1
+
+O modelo com as notas foi melhor que o modelo só com dados estruturados. A AUPRC subiu de 0,219 para 0,273, como mostra a Figura 6.
+
+A diferença foi de 0,0542, com IC 95% de 0,0149 a 0,0935 e valor-p de 0,0076. O intervalo não inclui o zero, então a hipótese nula foi rejeitada (seção 3.2.4). O ganho existe, mas o seu tamanho é incerto.
+
+![AUPRC no teste por modelo](figuras/auprc_teste.png)
+
+Figura 6 — AUPRC de cada modelo no teste. O ponto é o valor, e a linha é o IC 95%. Quanto mais à direita, melhor. A linha tracejada é o acaso. Fonte: elaboração própria; saída do caderno (seção 3.4).
+
+Os dois modelos ainda erram muito. No limiar escolhido, os dois avisaram cerca de 80% dos pacientes com HOS. O combinado encontrou 289 dos 354 pacientes com HOS e deu 1.578 alarmes falsos. O só estruturado encontrou 281 e deu 1.742 alarmes falsos. Nos dois, a maior parte dos alertas seria falsa.
+
+A Tabela 8 traz as medidas gerais de todos os modelos, e a Tabela 9, as medidas no limiar. Os modelos de referência, a regressão logística e o qSOFA, ficaram abaixo dos dois XGBoost.
+
+Tabela 8 — Métricas sem limiar no teste.
 
 | Modelo | AUPRC (IC 95%) | AUROC (IC 95%) | *Brier Score* (IC 95%) |
 |---|---|---|---|
@@ -174,9 +283,9 @@ No conjunto de teste, com 3.968 pacientes e 354 com HOS, os intervalos de confia
 | Combinado com ajuste fino, variante A (exploratório) | 0,207 (0,179–0,244) | 0,711 (0,683–0,738) | 0,077 (0,076–0,078) |
 | Com ajuste fino, variante B1, nota de risco (exploratório) | 0,218 (0,191–0,256) | 0,730 (0,702–0,756) | 0,076 (0,075–0,078) |
 
-Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.1).
+Maior é melhor, salvo no *Brier Score*. Fonte: elaboração própria; saída do caderno (seções 3.2.2 e 3.4).
 
-*Tabela 4 — Métricas no limiar de decisão, no teste.* O limiar foi escolhido no treino e não foi recalculado no teste.
+Tabela 9 — Métricas no limiar de decisão, no teste.
 
 | Modelo | Limiar | Sensibilidade | Especificidade | VPP | F1 | Acurácia | VP / FP / FN / VN |
 |---|---|---|---|---|---|---|---|
@@ -188,71 +297,108 @@ Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interp
 | Ajuste fino, variante A (exploratório) | 0,0724 | 0,808 (0,766–0,847) | 0,465 (0,449–0,481) | 0,129 (0,122–0,135) | 0,222 (0,211–0,233) | 0,495 (0,480–0,510) | 286 / 1.934 / 68 / 1.680 |
 | Ajuste fino, variante B1 (exploratório) | 0,0664 | 0,791 (0,749–0,833) | 0,516 (0,500–0,532) | 0,138 (0,130–0,145) | 0,235 (0,222–0,247) | 0,541 (0,525–0,556) | 280 / 1.748 / 74 / 1.866 |
 
-VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. Fonte: elaboração própria; saída do caderno (seção 3.4); Análise e Interpretação do Estudo (Tabela 21.2).
-
-No teste da hipótese da QP1, a diferença foi $\delta = 0{,}0542$ (IC 95%: 0,0149–0,0935), com valor-p bicaudal do *bootstrap* de 0,0076. Como o intervalo fica inteiro acima de zero, $H_0$ foi rejeitada. Neste conjunto de teste, as notas clínicas aumentaram a AUPRC.
-
-A Figura 3 traz as curvas de precisão–revocação e ROC no teste, com o limiar de cada modelo marcado, e a Figura 4, as curvas de calibração.
+VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. Fonte: elaboração própria; saída do caderno (seções 3.2.2 e 3.4).
 
 ![Curvas de precisão–revocação e ROC](figuras/curvas_pr_roc.png)
 
-Figura 3. Curvas de precisão–revocação e ROC no teste. A linha tracejada é a prevalência de HOS, e a diagonal, o acaso. Fonte: saída do caderno (seção 3.2).
+Figura 7 — Curvas de precisão–revocação e ROC no teste. Curva mais alta, ou mais perto do canto superior esquerdo, é melhor. O ponto marca o limiar de cada modelo. Fonte: elaboração própria; saída do caderno (seção 3.2.5).
 
 ![Curvas de calibração](figuras/calibracao.png)
 
-Figura 4. Curvas de calibração no teste, suavizadas pelo LOWESS. A diagonal é a calibração perfeita. Fonte: saída do caderno (seção 3.2).
+Figura 8 — Calibração no teste: o risco previsto contra o observado. Sobre a diagonal, o risco previsto acerta. Fonte: elaboração própria; saída do caderno (seção 3.2.6).
 
-As demais análises são descritivas ou exploratórias e não decidem sobre a hipótese. Com o mascaramento de antibiótico e cultura nas notas, $\delta_{masc} = 0{,}0515$ (IC 95%: 0,0123–0,0919) ficou próximo de $\delta$, e o ganho não parece depender só desses termos. Na análise de sensibilidade com $\Delta t \le 24$ h, feita em 3.624 pacientes do teste, 305 com HOS, a diferença foi $\delta = 0{,}0617$ (IC 95%: 0,0172–0,1062).
+### Análises descritivas e exploratórias
 
-Na explicabilidade por SHAP, o texto, somado nas 768 dimensões, foi a entrada de maior contribuição média no XGBoost combinado, com 1,128 em log-odds, seguido de PaO₂ (0,188) e do débito urinário (0,161). O SHAP descreve o modelo, não causas no paciente. A Figura 5 mostra a importância média de cada entrada.
+Estas análises ajudam a entender o resultado, mas não decidem a hipótese. A Tabela 10 reúne as diferenças de AUPRC.
+
+Tabela 10 — Diferenças de AUPRC no teste. Valores acima de zero favorecem o primeiro modelo da comparação.
+
+| Comparação | Diferença | IC 95% | Tipo |
+|---|---|---|---|
+| Combinado menos só estruturado, o $\delta$ da QP1 | 0,0542 | 0,0149–0,0935 | Confirmatória |
+| Combinado com mascaramento menos só estruturado, $\delta_{masc}$ | 0,0515 | 0,0123–0,0919 | Descritiva |
+| $\delta$ só com quem entrou na UTI até 24 h depois da admissão, $\Delta t \le 24$ h, em 3.624 pacientes do teste, 305 com HOS | 0,0617 | 0,0172–0,1062 | Sensibilidade |
+| Ajuste fino A menos combinado, $\delta_{ft}$ | −0,0668 | −0,1050 a −0,0283 | Exploratória |
+| Ajuste fino A menos só estruturado | −0,0126 | −0,0302 a 0,0045 | Exploratória |
+| Ajuste fino B1 menos combinado, $\delta_{ft}$ | −0,0552 | −0,0925 a −0,0172 | Exploratória |
+| Ajuste fino B1 menos só estruturado | −0,0010 | −0,0116 a 0,0106 | Exploratória |
+
+Fonte: elaboração própria; saída do caderno (seções 3.2.4, 3.2.7 e 3.3.15).
+
+- Sem as palavras de antibiótico e cultura, o ganho quase não mudou. Ele não vem só dessas palavras.
+- Só com os pacientes que entraram na UTI até 24 h depois da admissão, o ganho continuou.
+- Com o ajuste fino, as duas variantes ficaram abaixo do combinado sem ajuste. A B1 ficou praticamente igual ao só estruturado.
+
+Duas medidas mostram o que pesa em cada modelo. O SHAP mede quanto cada entrada empurra a previsão para cima ou para baixo (Figura 9, seção 3.3.3). A permutação mede quanto a AUPRC cai quando uma entrada é embaralhada (Figura 10, seção 3.3.4). Nas duas, o texto foi de longe a entrada mais importante do combinado. O SHAP médio do texto foi de 1,128, contra 0,188 da PaO₂, e embaralhar o texto derrubou a AUPRC em 0,143, contra 0,018 da PaO₂. Isso descreve o modelo, e não a causa da doença.
 
 ![Importância pelo SHAP](figuras/shap_barras.png)
 
-Figura 5. Média do valor absoluto do SHAP no teste, por entrada, nos três modelos. Fonte: saída do caderno (seção 3.3).
+Figura 9 — Importância de cada entrada pelo SHAP no teste, nos dois XGBoost e na regressão logística. Barra maior, mais peso na previsão. Fonte: elaboração própria; saída do caderno (seção 3.3.3).
 
-Na QP2, os dois XGBoost discordaram no limiar em 1.060 dos 3.968 pacientes do teste. Os 30 casos sorteados foram classificados por regras, sem leitura humana. Quando o texto corrigiu o modelo, as categorias mais frequentes foram a informação clínica fora das variáveis estruturadas (< 10) e a suspeita clínica documentada (< 10). Quando o texto introduziu erro, predominou a suspeita não confirmada, com a contagem omitida (complemento < 10).
+![Importância por permutação](figuras/permutacao.png)
 
-O ajuste fino também foi analisado de forma exploratória. As diferenças $\delta_{ft} = AUPRC_{comb,ft} - AUPRC_{comb}$ e $AUPRC_{comb,ft} - AUPRC_{est}$ são descritivas, com IC 95% e sem valor-p, no mesmo *bootstrap* pareado do teste da QP1. Na variante A, $\delta_{ft} = -0{,}0668$ (IC 95%: −0,1050 a −0,0283) e $AUPRC_{comb,ft} - AUPRC_{est} = -0{,}0126$ (IC 95%: −0,0302 a 0,0045). Na variante B1, $\delta_{ft} = -0{,}0552$ (IC 95%: −0,0925 a −0,0172) e $AUPRC_{comb,ft} - AUPRC_{est} = -0{,}0010$ (IC 95%: −0,0116 a 0,0106). Nas duas variantes, $\delta_{ft}$ foi negativo, com o IC inteiro abaixo de zero, e, na B1, o escore do texto não somou ao estruturado. As duas foram ao teste juntas, uma única vez cada. A B1 foi decidida depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino.
+Figura 10 — Queda da AUPRC no teste ao embaralhar cada entrada, em média de 5 repetições, nos dois XGBoost. Barra maior, mais peso. Fonte: elaboração própria; saída do caderno (seção 3.3.4).
+
+Na QP2, os dois XGBoost discordaram em 1.060 dos 3.968 pacientes do teste, ou seja, um deu alerta e o outro não. Em 30 desses casos, sorteados, a nota que mais mudou a predição foi classificada por regras de palavras, sem ninguém ler o texto (seções 3.3.6 a 3.3.8). Quando o texto acertou, apareceram mais a informação clínica fora das variáveis estruturadas (< 10) e a suspeita clínica documentada (< 10). Quando o texto errou, predominou a suspeita não confirmada, com a contagem omitida (complemento < 10). Para proteger os pacientes, contagens de 1 a 9 aparecem como "< 10", e uma contagem que permitiria deduzir outra abaixo de 10 também é omitida.
 
 ### Interpretação
 
-O ganho com as notas é positivo, mas o seu tamanho é incerto, já que o intervalo de $\delta$ vai de 0,015 a 0,094. No limiar, com sensibilidade próxima de 0,80 nos dois modelos, o combinado gerou 1.578 falsos positivos, contra 1.742 do estruturado, e o VPP passou de 0,139 para 0,155. Nos dois, a maior parte dos alertas seria falso positivo. A AUROC é métrica secundária aqui, mas é a principal nos estudos com notas e dados estruturados. Nela, o ganho de 0,729 para 0,767 vai na mesma direção do relatado por AMROLLAHI et al. (2020) e por WANG et al. (2022) e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho claro, com um valor acima e outro abaixo do modelo só numérico. A comparação não é direta, porque os outros estudos fazem predições horárias a partir da UTI, com outros desfechos e horizontes.
+Na AUROC, a medida mais usada nos outros estudos com notas, o ganho foi de 0,729 para 0,767. Isso vai na mesma direção de AMROLLAHI et al. (2020) e de WANG et al. (2022) e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho claro. A comparação não é direta, porque esses estudos preveem hora a hora a partir da entrada na UTI, com outros desfechos.
 
-No modelo exploratório com ajuste fino do ClinicalBERT, as duas formas testadas ficaram abaixo do combinado sem ajuste. O $\delta_{ft}$ foi negativo nas variantes A e B1, com o IC inteiro abaixo de zero, e, na B1, o escore do texto não somou ao estruturado. A sensibilidade da B1 no teste (0,791) ficou um pouco abaixo dos 80% do treino. Isso é esperado, porque o limiar vem das predições fora da dobra do treino e não é recalculado no teste. O resultado é descritivo e não muda a conclusão da QP1.
+A sensibilidade da B1 no teste, 0,791, ficou um pouco abaixo de 0,80. Isso é esperado, porque o limiar foi escolhido no treino e não foi recalculado no teste.
 
 ### Ameaças à validade e limitações
 
-Quanto à validade de conclusão, com 354 positivos no teste, a diferença foi detectada, mas a sua magnitude é imprecisa, e o intervalo não cobre a variação da divisão entre treino e teste. Quanto à validade de construto, o rótulo é uma aproximação retrospectiva da sepse, e o mascaramento do rótulo e o de antibiótico e cultura são incompletos, porque as abreviações não foram mascaradas. O resultado vale para a representação adotada, o ClinicalBERT pré-treinado com médias, e, no ajuste fino exploratório, em que as duas variantes ficaram abaixo do combinado sem ajuste, para a forma de ajuste testada. As categorias da QP2 são aproximações lexicais, sem leitura humana.
+Tabela 11 — Ameaças à validade.
 
-A validade interna é limitada porque o ClinicalBERT viu, no pré-treino, as notas dos pacientes do teste, sem os rótulos, e porque o código não foi revisado por outra pessoa. A validade externa se restringe a um único hospital, de 2001 a 2012, só com validação interna, numa população delimitada pelas exclusões.
+| Validade | Ameaça |
+|---|---|
+| Conclusão | Com 354 pacientes com HOS no teste, o ganho foi detectado, mas o seu tamanho é impreciso. O IC não cobre a variação que outra divisão entre treino e teste traria |
+| Construto | O rótulo aproxima a sepse a partir do prontuário. A remoção de "sepsis", "septic" e dos nomes de antibiótico e cultura não pegou as abreviações. O resultado vale para o ClinicalBERT com médias e para o ajuste fino testado. As categorias da QP2 vêm de palavras, sem leitura humana |
+| Interna | O ClinicalBERT viu no pré-treino as notas dos pacientes do teste, sem os rótulos (ALSENTZER et al., 2019). O código não foi revisado por outra pessoa |
+| Externa | Um só hospital, de 2001 a 2012, só com validação interna. O resultado pode não valer em outro hospital ou época |
 
-Os desvios do plano estão declarados no artigo. O mascaramento foi decidido depois da busca e antes do teste, só pelas horas. A leitura humana dos casos da QP2 foi substituída pela classificação por regras. A variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
+Fonte: elaboração própria.
+
+Três decisões mudaram o plano e são relatadas como desvios:
+
+- o mascaramento de antibiótico e cultura foi decidido depois da busca e antes do teste, só pelo tempo disponível;
+- a leitura humana dos casos da QP2 foi substituída pela classificação por regras;
+- a variante B1 foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
 
 ## Conclusão
 
-Nesta coorte, a resposta à QP1 é que a informação extraída das notas clínicas tem valor incremental em relação aos dados estruturados na predição de HOS. A AUPRC subiu de 0,219 para 0,273, com $\delta = 0{,}054$ (IC 95%: 0,015–0,094), e $H_0$ foi rejeitada.
+- QP1: as notas clínicas melhoraram a predição de HOS. A AUPRC subiu de 0,219 para 0,273, com $\delta = 0{,}0542$ (IC 95%: 0,0149–0,0935), e $H_0$ foi rejeitada.
+- QP2: quando o texto acerta, aparecem mais a informação clínica fora das variáveis estruturadas e a suspeita clínica documentada. Quando erra, aparece a suspeita não confirmada. Esses padrões são hipóteses para estudos futuros.
+- Ajuste fino: as duas variantes ficaram abaixo do combinado sem ajuste, sem mudar a resposta à QP1.
 
-Na QP2, exploratória, predominam a informação clínica fora das variáveis estruturadas e a suspeita clínica documentada quando o texto corrige o modelo, e a suspeita não confirmada quando o texto introduz erro. São hipóteses sobre o tipo de informação que o texto acrescenta, não conclusões.
+A principal contribuição é medir o ganho das notas para a HOS, com o tempo contado da admissão no hospital e uma única predição ao fim das primeiras 48 horas, o que não foi encontrado na literatura revisada. O estudo também deixa um protocolo que usa o teste uma única vez, com testes automáticos de vazamento e comparação pareada.
 
-No ajuste fino, também exploratório, o modelo com o ClinicalBERT ajustado ficou abaixo do combinado sem ajuste nas duas formas testadas, A e B1, com $\delta_{ft} = -0{,}0668$ (IC 95%: −0,1050 a −0,0283) na A e $-0{,}0552$ (IC 95%: −0,0925 a −0,0172) na B1. O resultado é descritivo e não muda a resposta à QP1.
+O estudo mede desempenho em dados passados, e não o efeito no cuidado dos pacientes. Com sensibilidade próxima de 0,80, a maior parte dos alertas seria falsa, o que pesa no uso real.
 
-A principal contribuição do estudo é a avaliação do valor incremental das notas para a HOS como entidade própria, com o tempo contado da admissão hospitalar e uma única predição ao fim das primeiras 48 horas, o que não foi encontrado na literatura revisada. O estudo também contribui com um protocolo que usa o teste uma única vez, com testes automáticos de vazamento e comparação pareada, e com a caracterização, por regras, dos casos em que o texto muda a predição.
+Ficam como trabalho futuro:
 
-O estudo mede desempenho retrospectivo, não efetividade clínica. Significância estatística não equivale a relevância clínica, e o efeito dos alertas sobre o cuidado não foi avaliado. Com sensibilidade próxima de 0,80, a maior parte dos alertas seria falso positivo, o que pesa no uso real.
+- validar em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), se trouxerem notas comparáveis;
+- medir o desempenho por faixa de horizonte e o efeito dos alertas no cuidado;
+- testar outras formas de representar as notas, além do ClinicalBERT com médias;
+- ler as notas dos casos da QP2.
 
-Como trabalho futuro, fica a validação externa em outras bases, como o MIMIC-IV-Note e o eICU-CRD, este analisado por WANG et al. (2022), depois de confirmar se trazem notas comparáveis. Os resultados também deixam em aberto o desempenho por faixa de horizonte, que não foi avaliado; o efeito dos alertas sobre o cuidado; outras representações das notas, além do ClinicalBERT pré-treinado com médias por nota e por paciente; e o que as notas dos casos da QP2 registram, que pede leitura humana.
+### Declarações
 
-## Declarações
+Quanto aos itens 14, 18a, 18b e 19 do TRIPOD+AI (COLLINS et al., 2024):
 
-Quanto aos itens 14, 18a, 18b e 19 do TRIPOD+AI (COLLINS et al., 2024), o estudo não teve financiamento e não há conflitos de interesse. Não houve envolvimento de pacientes nem do público. O estudo usa só dados públicos desidentificados, de acesso controlado, do MIMIC-III (JOHNSON et al., 2016a), sem contato com pacientes. Também não houve análise de equidade (*fairness*) nem de desempenho por subgrupo, e nenhuma técnica de equidade foi aplicada. Com o número de casos de HOS do estudo, 354 no teste, as estimativas por subgrupo seriam instáveis, e essa decisão foi tomada no desenho, antes dos resultados.
+- o estudo não teve financiamento, e não há conflitos de interesse;
+- não houve envolvimento de pacientes nem do público;
+- os dados são desidentificados, de acesso controlado, do MIMIC-III (JOHNSON et al., 2016a), sem contato com pacientes;
+- não houve análise de equidade (*fairness*) nem por subgrupo, porque, com 354 casos de HOS no teste, as estimativas seriam instáveis, decisão tomada antes dos resultados.
 
 ## Como reproduzir
 
-Para reproduzir o estudo, é preciso ter acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), com a base instalada localmente no PostgreSQL, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL`, cujo padrão é `postgresql+psycopg2:///mimic`. A senha do banco, se houver, fica nessa variável, fora do repositório. O estudo foi executado com Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT. Toda a execução é local, sem serviços de nuvem, e as saídas que o caderno grava em `data/` e `logs/` ficam fora do Git.
+Para reproduzir o estudo, é preciso ter acesso credenciado ao MIMIC-III 1.4 no PhysioNet ([link acima](#link-para-a-versão-disponibilizada-do-dataset)), instalado num PostgreSQL local, no esquema `mimiciii`. O caderno se conecta pela variável de ambiente `MIMIC_DB_URL`, cujo padrão é `postgresql+psycopg2:///mimic`, e a senha do banco, se houver, fica nessa variável. O estudo rodou com Ubuntu 26.04.1, Python 3.14.4, PostgreSQL 18.6, CPU Intel Core i7-7700HQ, 15 GiB de RAM e GPU NVIDIA GeForce GTX 1050 Ti (4 GiB), usada só no ClinicalBERT, tudo local, sem serviços de nuvem.
 
-O repositório não traz os dados do MIMIC-III, as notas clínicas, as representações geradas a partir das notas, as predições por paciente nem as credenciais do banco, porque o termo de uso da base proíbe dar acesso aos dados a terceiros (PHYSIONET, 2026). O caderno gera as tabelas derivadas, as representações e as predições em `data/`, a partir da base de quem o executa.
+O caderno gera os dados, as representações das notas e as predições em `data/`, e o andamento fica em `logs/`, as duas pastas fora do Git. As credenciais do banco também ficam fora do repositório.
 
-O código está sob a licença MIT, no arquivo `LICENSE`. O artigo será entregue em 04/12/2026; depois disso, o PDF ficará em `artigo/artigo.pdf`. Os resultados relatados correspondem ao *commit* `e08b565`, o último que gravou saídas no caderno. Os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `e08b565`, o último que gravou saídas no caderno. Os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
 
 ### 1. Ambiente virtual e bibliotecas
 
@@ -283,35 +429,46 @@ cd sql/mimic-code/mimic-iii/concepts_postgres
 psql -d mimic -X -v ON_ERROR_STOP=1 -f postgres-make-concepts.sql
 ```
 
-Os scripts só leem o schema `mimiciii`, com os dados do MIMIC-III v1.4, e gravam em `mimiciii_derived`. A seção 2.3.1 do caderno confere se a construção está completa.
-
-A construção completa rodou em 29/10/2026, das 12:34 às 13:49 (75 min), sem erros. As 85 tabelas do script existem em `mimiciii_derived`, e nenhuma está vazia. Os passos mais lentos foram `pivoted_fio2` (36 min), `pivoted_oasis` (10 min), `pivoted_sofa` (7,5 min) e `pivoted_vital` (6,7 min). Uma execução anterior, em 26/10/2026, foi interrompida em `pivoted_fio2`, sem erro, com 31 tabelas criadas, e a de 29/10 recriou todas desde o início.
+Os scripts só leem o schema `mimiciii`, com os dados do MIMIC-III v1.4, e gravam em `mimiciii_derived`. A construção completa rodou em 29/10/2026 em 75 min, sem erros, e criou as 85 tabelas do script, nenhuma vazia. O passo mais lento foi `pivoted_fio2` (36 min). A seção 2.3.1 do caderno confere se a construção está completa.
 
 ### 3. Execução do caderno
 
-No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. Na primeira execução, a seção 2.3.15 calcula as representações das notas com o ClinicalBERT em cerca de 3 h 50 min na GPU, estimadas em 19,6 a 21,3 h só na CPU, e as grava em `data/`. As representações das notas mascaradas, usadas na análise de sensibilidade, levaram mais 3 h 33 min na GPU, e a busca de hiperparâmetros e os retreinos, cerca de 3 h 25 min de máquina. As representações das notas e a busca retomam de onde pararam.
+No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 12 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 132 h de máquina, de 5 a 6 dias, para uma execução desde o início.
 
-Uma execução desde o início leva cerca de 132 h de máquina (5 a 6 dias), como estimativa somada dos tempos medidos de cada etapa. Cerca de 13 h correspondem à parte sem o ajuste fino: conceitos do mimic-code, 75 min; representações, 3 h 50 min; representações mascaradas, 3 h 33 min; busca e retreinos, 3 h 25 min; teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva e teste único do ajuste fino, cerca de 1 h 7 min. Os dois ajustes finos somam cerca de 119 h, com 59 h 50 min de relógio na variante A e 59 h 4 min na B1.
+Tabela 12 — Tempos de máquina medidos por etapa.
 
-Os comandos abaixo gravam o andamento em `logs/`, que fica fora do Git e, por isso, não vem com o repositório. Crie a pasta uma vez, da raiz do repositório:
+| Etapa | Tempo |
+|---|---|
+| Conceitos do mimic-code | 75 min |
+| Representações das notas com o ClinicalBERT (seção 2.3.15) | 3 h 50 min na GPU, estimadas em 19,6 a 21,3 h só na CPU |
+| Representações das notas mascaradas | 3 h 33 min na GPU |
+| Busca de hiperparâmetros e retreinos | 3 h 25 min |
+| Teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva e teste único do ajuste fino | cerca de 1 h 7 min |
+| Subtotal sem o ajuste fino | cerca de 13 h |
+| Ajuste fino, variante A | 59 h 50 min de relógio |
+| Ajuste fino, variante B1 | 59 h 4 min de relógio |
+
+Fonte: elaboração própria.
+
+Os comandos abaixo gravam o andamento em `logs/`, que não vem com o repositório. Crie a pasta uma vez, da raiz do repositório:
 
 ```bash
 mkdir -p logs
 ```
 
-A execução normal, por script, roda sem GPU até antes da avaliação no teste do modelo com ajuste fino, da raiz do repositório. Ela foi executada em 19/11/2026 em 1 h 56 min, com as representações já em disco, e o log em `logs/execucao_final.out` é lido depois pelo modo de apresentação:
+A execução normal, por script, roda sem GPU até antes da avaliação no teste do modelo com ajuste fino. Ela foi executada em 19/11/2026 em 1 h 56 min, com as representações já em disco, e o log em `logs/execucao_final.out` é lido depois pelo modo de apresentação:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### 3.3.9 Modelo com ajuste fino" --stop-at "#### 3.3.14 Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células, da raiz do repositório. Ela foi executada em 03/12/2026 em 1 h 31 min, com as representações das notas e os ajustes finos já em disco, e foi a execução que gravou as saídas do *commit* dos resultados (`e08b565`). As predições do teste já gravadas não são regravadas, só conferidas:
+A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 03/12/2026 em 1 h 31 min, com as representações das notas e os ajustes finos já em disco, e gravou as saídas do *commit* dos resultados (`e08b565`). As predições do teste já gravadas não são regravadas, só conferidas:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
 ```
 
-O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, o comando roda da raiz do repositório, e `CHECKS_LOG` aponta para o log da execução normal; sem ele, vale `logs/execucao_final.out`. O modo foi testado em 21/11/2026, depois do teste único do ajuste fino, e levou 16 s, em 85 células:
+O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. O modo foi testado em 21/11/2026, depois do teste único do ajuste fino, e levou 16 s, em 85 células:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
@@ -319,7 +476,7 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 
 Os testes rodam dentro do caderno, a cada execução. A função `check` interrompe a execução se alguma regra falhar, inclusive as sete regras de vazamento, e os casos inventados que provam cada regra ficam na seção 2.2.
 
-No ajuste fino exploratório, os seis ajustes, as representações fora da dobra, a busca, o limiar e o retreino levaram 59 h 50 min de relógio na variante A e 59 h 4 min na B1, e o teste único das duas variantes, 18 min 58 s sem GPU. Os comandos, com as variáveis que liberam o treino (`FINETUNE=1` e `FINETUNE_B1=1`) e a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
+No ajuste fino exploratório, o teste único das duas variantes levou 18 min 58 s sem GPU. Os comandos, com as variáveis que liberam o treino (`FINETUNE=1` e `FINETUNE_B1=1`) e a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
 
 ## Referências
 
