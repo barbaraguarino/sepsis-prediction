@@ -1,8 +1,8 @@
-# sepsis-prediction
+# Sepsis Prediction
 
 Este repositório traz o estudo de predição de sepse de início hospitalar no MIMIC-III, que compara um XGBoost só com dados estruturados e um XGBoost com dados estruturados e notas clínicas. Todo o estudo está no caderno [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb).
 
-## Motivação/Objetivo
+## Motivação e Objetivo
 
 A sepse é uma disfunção orgânica com risco de vida causada por uma resposta desregulada do organismo a uma infecção. Na prática, ela é reconhecida quando um paciente com infecção suspeita tem um aumento agudo de pelo menos 2 pontos no escore SOFA (*Sequential Organ Failure Assessment*), que soma a disfunção de seis sistemas do corpo (SINGER et al., 2016). Este estudo trata da sepse de início hospitalar (*hospital-onset sepsis*, HOS), que se desenvolve mais de 48 horas depois da admissão no hospital, ao contrário da sepse que o paciente já traz ao chegar (GINESTRA et al., 2024).
 
@@ -146,9 +146,19 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.10); Análise e Int
 
 Os dois XGBoost e a regressão logística passaram pela mesma busca, nas mesmas dobras, com a mesma regra de limiar. Os modelos escolhidos foram retreinados no treino inteiro e congelados com SHA-256, uma impressão digital dos arquivos que muda se qualquer byte mudar. Depois, foram avaliados uma única vez no teste. As sete regras de vazamento passaram sem violação em todas as execuções.
 
+A Figura 1 mostra o horizonte de predição, o tempo entre o fim da janela de observação e o início da HOS, nos pacientes com HOS da coorte e do teste.
+
+![Horizonte de predição](figuras/horizonte.png)
+
+Figura 1. Horizonte de predição, em faixas de 24 h. Fonte: saída do caderno (seção 3.2, estatística descritiva da coorte).
+
 ### Medidas de desempenho
 
-Na validação cruzada, a combinação escolhida teve AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística, em média ± desvio-padrão nas 5 dobras.
+Na validação cruzada, a combinação escolhida teve AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística, em média ± desvio-padrão nas 5 dobras. A Figura 2 mostra a perda por árvore nas 5 rodadas da combinação escolhida.
+
+![Perda por árvore na validação cruzada](figuras/perda_validacao_cruzada.png)
+
+Figura 2. Perda por árvore (entropia cruzada binária) dos dois XGBoost, no treino (azul) e na validação (laranja). Fonte: saída do caderno (seção 3.1).
 
 No conjunto de teste, com 3.968 pacientes e 354 com HOS, os intervalos de confiança de 95% (IC 95%) vêm do *bootstrap*.
 
@@ -182,11 +192,23 @@ VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e ver
 
 No teste da hipótese da QP1, a diferença foi $\delta = 0{,}0542$ (IC 95%: 0,0149–0,0935), com valor-p bicaudal do *bootstrap* de 0,0076. Como o intervalo fica inteiro acima de zero, $H_0$ foi rejeitada. Neste conjunto de teste, as notas clínicas aumentaram a AUPRC.
 
-As curvas de perda por iteração estão na seção 3.1 do caderno. A seção 3.2 traz as curvas de precisão–revocação e ROC, com o limiar marcado, e as curvas de calibração.
+A Figura 3 traz as curvas de precisão–revocação e ROC no teste, com o limiar de cada modelo marcado, e a Figura 4, as curvas de calibração.
+
+![Curvas de precisão–revocação e ROC](figuras/curvas_pr_roc.png)
+
+Figura 3. Curvas de precisão–revocação e ROC no teste. A linha tracejada é a prevalência de HOS, e a diagonal, o acaso. Fonte: saída do caderno (seção 3.2).
+
+![Curvas de calibração](figuras/calibracao.png)
+
+Figura 4. Curvas de calibração no teste, suavizadas pelo LOWESS. A diagonal é a calibração perfeita. Fonte: saída do caderno (seção 3.2).
 
 As demais análises são descritivas ou exploratórias e não decidem sobre a hipótese. Com o mascaramento de antibiótico e cultura nas notas, $\delta_{masc} = 0{,}0515$ (IC 95%: 0,0123–0,0919) ficou próximo de $\delta$, e o ganho não parece depender só desses termos. Na análise de sensibilidade com $\Delta t \le 24$ h, feita em 3.624 pacientes do teste, 305 com HOS, a diferença foi $\delta = 0{,}0617$ (IC 95%: 0,0172–0,1062).
 
-Na explicabilidade por SHAP, o texto, somado nas 768 dimensões, foi a entrada de maior contribuição média no XGBoost combinado, com 1,128 em log-odds, seguido de PaO₂ (0,188) e do débito urinário (0,161). O SHAP descreve o modelo, não causas no paciente.
+Na explicabilidade por SHAP, o texto, somado nas 768 dimensões, foi a entrada de maior contribuição média no XGBoost combinado, com 1,128 em log-odds, seguido de PaO₂ (0,188) e do débito urinário (0,161). O SHAP descreve o modelo, não causas no paciente. A Figura 5 mostra a importância média de cada entrada.
+
+![Importância pelo SHAP](figuras/shap_barras.png)
+
+Figura 5. Média do valor absoluto do SHAP no teste, por entrada, nos três modelos. Fonte: saída do caderno (seção 3.3).
 
 Na QP2, os dois XGBoost discordaram no limiar em 1.060 dos 3.968 pacientes do teste. Os 30 casos sorteados foram classificados por regras, sem leitura humana. Quando o texto corrigiu o modelo, as categorias mais frequentes foram a informação clínica fora das variáveis estruturadas (< 10) e a suspeita clínica documentada (< 10). Quando o texto introduziu erro, predominou a suspeita não confirmada, com a contagem omitida (complemento < 10).
 
@@ -204,7 +226,7 @@ Quanto à validade de conclusão, com 354 positivos no teste, a diferença foi d
 
 A validade interna é limitada porque o ClinicalBERT viu, no pré-treino, as notas dos pacientes do teste, sem os rótulos, e porque o código não foi revisado por outra pessoa. A validade externa se restringe a um único hospital, de 2001 a 2012, só com validação interna, numa população delimitada pelas exclusões.
 
-Os desvios do plano estão declarados na Operação do Estudo. O mascaramento foi decidido depois da busca e antes do teste, só pelas horas. A leitura humana dos casos da QP2 foi substituída pela classificação por regras. A variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
+Os desvios do plano estão declarados no artigo. O mascaramento foi decidido depois da busca e antes do teste, só pelas horas. A leitura humana dos casos da QP2 foi substituída pela classificação por regras. A variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
 
 ## Conclusão
 
@@ -244,7 +266,7 @@ pip install -r requirements.txt
 
 ### 2. Conceitos do mimic-code (`mimiciii_derived`)
 
-O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL (decisão D8). Os scripts não são copiados para este repositório, e fica registrado só o commit usado.
+O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL. Os scripts não são copiados para este repositório, e fica registrado só o commit usado.
 
 - Origem: https://github.com/MIT-LCP/mimic-code (licença MIT)
 - Commit: `303d26c623dcc9c49cc0f204468d4acc2f063797` (01/09/2026)
@@ -280,7 +302,7 @@ mkdir -p logs
 A execução normal, por script, roda sem GPU até antes da avaliação no teste do modelo com ajuste fino, da raiz do repositório. Ela foi executada em 19/11/2026 em 1 h 56 min, com as representações já em disco, e o log em `logs/execucao_final.out` é lido depois pelo modo de apresentação:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "**Modelo com ajuste fino" --stop-at "**Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### 3.3.9 Modelo com ajuste fino" --stop-at "#### 3.3.14 Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
 A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células, da raiz do repositório. Ela foi executada em 03/12/2026 em 1 h 31 min, com as representações das notas e os ajustes finos já em disco, e foi a execução que gravou as saídas do *commit* dos resultados (`e08b565`). As predições do teste já gravadas não são regravadas, só conferidas:
