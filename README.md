@@ -146,9 +146,19 @@ Fonte: elaboração própria; saída do caderno (seção 2.3.10); Análise e Int
 
 Os dois XGBoost e a regressão logística passaram pela mesma busca, nas mesmas dobras, com a mesma regra de limiar. Os modelos escolhidos foram retreinados no treino inteiro e congelados com SHA-256, uma impressão digital dos arquivos que muda se qualquer byte mudar. Depois, foram avaliados uma única vez no teste. As sete regras de vazamento passaram sem violação em todas as execuções.
 
+A Figura 1 mostra o horizonte de predição, o tempo entre o fim da janela de observação e o início da HOS, nos pacientes com HOS da coorte e do teste.
+
+![Horizonte de predição](figuras/horizonte.png)
+
+Figura 1. Horizonte de predição, em faixas de 24 h. Fonte: saída do caderno (seção 3.2, estatística descritiva da coorte).
+
 ### Medidas de desempenho
 
-Na validação cruzada, a combinação escolhida teve AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística, em média ± desvio-padrão nas 5 dobras.
+Na validação cruzada, a combinação escolhida teve AUPRC de 0,231 ± 0,024 no XGBoost só estruturado, 0,306 ± 0,022 no combinado e 0,186 ± 0,011 na regressão logística, em média ± desvio-padrão nas 5 dobras. A Figura 2 mostra a perda por árvore nas 5 rodadas da combinação escolhida.
+
+![Perda por árvore na validação cruzada](figuras/perda_validacao_cruzada.png)
+
+Figura 2. Perda por árvore (entropia cruzada binária) dos dois XGBoost, no treino (azul) e na validação (laranja). Fonte: saída do caderno (seção 3.1).
 
 No conjunto de teste, com 3.968 pacientes e 354 com HOS, os intervalos de confiança de 95% (IC 95%) vêm do *bootstrap*.
 
@@ -182,11 +192,23 @@ VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e ver
 
 No teste da hipótese da QP1, a diferença foi $\delta = 0{,}0542$ (IC 95%: 0,0149–0,0935), com valor-p bicaudal do *bootstrap* de 0,0076. Como o intervalo fica inteiro acima de zero, $H_0$ foi rejeitada. Neste conjunto de teste, as notas clínicas aumentaram a AUPRC.
 
-As curvas de perda por iteração estão na seção 3.1 do caderno. A seção 3.2 traz as curvas de precisão–revocação e ROC, com o limiar marcado, e as curvas de calibração.
+A Figura 3 traz as curvas de precisão–revocação e ROC no teste, com o limiar de cada modelo marcado, e a Figura 4, as curvas de calibração.
+
+![Curvas de precisão–revocação e ROC](figuras/curvas_pr_roc.png)
+
+Figura 3. Curvas de precisão–revocação e ROC no teste. A linha tracejada é a prevalência de HOS, e a diagonal, o acaso. Fonte: saída do caderno (seção 3.2).
+
+![Curvas de calibração](figuras/calibracao.png)
+
+Figura 4. Curvas de calibração no teste, suavizadas pelo LOWESS. A diagonal é a calibração perfeita. Fonte: saída do caderno (seção 3.2).
 
 As demais análises são descritivas ou exploratórias e não decidem sobre a hipótese. Com o mascaramento de antibiótico e cultura nas notas, $\delta_{masc} = 0{,}0515$ (IC 95%: 0,0123–0,0919) ficou próximo de $\delta$, e o ganho não parece depender só desses termos. Na análise de sensibilidade com $\Delta t \le 24$ h, feita em 3.624 pacientes do teste, 305 com HOS, a diferença foi $\delta = 0{,}0617$ (IC 95%: 0,0172–0,1062).
 
-Na explicabilidade por SHAP, o texto, somado nas 768 dimensões, foi a entrada de maior contribuição média no XGBoost combinado, com 1,128 em log-odds, seguido de PaO₂ (0,188) e do débito urinário (0,161). O SHAP descreve o modelo, não causas no paciente.
+Na explicabilidade por SHAP, o texto, somado nas 768 dimensões, foi a entrada de maior contribuição média no XGBoost combinado, com 1,128 em log-odds, seguido de PaO₂ (0,188) e do débito urinário (0,161). O SHAP descreve o modelo, não causas no paciente. A Figura 5 mostra a importância média de cada entrada.
+
+![Importância pelo SHAP](figuras/shap_barras.png)
+
+Figura 5. Média do valor absoluto do SHAP no teste, por entrada, nos três modelos. Fonte: saída do caderno (seção 3.3).
 
 Na QP2, os dois XGBoost discordaram no limiar em 1.060 dos 3.968 pacientes do teste. Os 30 casos sorteados foram classificados por regras, sem leitura humana. Quando o texto corrigiu o modelo, as categorias mais frequentes foram a informação clínica fora das variáveis estruturadas (< 10) e a suspeita clínica documentada (< 10). Quando o texto introduziu erro, predominou a suspeita não confirmada, com a contagem omitida (complemento < 10).
 
