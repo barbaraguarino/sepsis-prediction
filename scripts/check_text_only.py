@@ -1,4 +1,4 @@
-"""Confere que uma mudança no caderno só mexeu em texto (tarefa 7.3).
+"""Confere que uma mudança no caderno só mexeu em texto.
 
 Compara notebooks/estudo.ipynb com a versão de uma referência do Git (padrão: origin/master):
 (a) o código de cada célula, sem os comentários, é idêntico (pela árvore de sintaxe, `ast`);

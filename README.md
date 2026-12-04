@@ -204,7 +204,7 @@ Quanto à validade de conclusão, com 354 positivos no teste, a diferença foi d
 
 A validade interna é limitada porque o ClinicalBERT viu, no pré-treino, as notas dos pacientes do teste, sem os rótulos, e porque o código não foi revisado por outra pessoa. A validade externa se restringe a um único hospital, de 2001 a 2012, só com validação interna, numa população delimitada pelas exclusões.
 
-Os desvios do plano estão declarados na Operação do Estudo. O mascaramento foi decidido depois da busca e antes do teste, só pelas horas. A leitura humana dos casos da QP2 foi substituída pela classificação por regras. A variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
+Os desvios do plano estão declarados no artigo. O mascaramento foi decidido depois da busca e antes do teste, só pelas horas. A leitura humana dos casos da QP2 foi substituída pela classificação por regras. A variante B1 do ajuste fino foi acrescentada depois da AUPRC da validação cruzada da variante A no treino e antes de qualquer uso do teste pelo ajuste fino, e por isso as duas variantes são relatadas.
 
 ## Conclusão
 
