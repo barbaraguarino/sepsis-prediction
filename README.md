@@ -266,7 +266,7 @@ pip install -r requirements.txt
 
 ### 2. Conceitos do mimic-code (`mimiciii_derived`)
 
-O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL (decisão D8). Os scripts não são copiados para este repositório, e fica registrado só o commit usado.
+O estudo usa os conceitos derivados do mimic-code, construídos no schema `mimiciii_derived` do PostgreSQL. Os scripts não são copiados para este repositório, e fica registrado só o commit usado.
 
 - Origem: https://github.com/MIT-LCP/mimic-code (licença MIT)
 - Commit: `303d26c623dcc9c49cc0f204468d4acc2f063797` (01/09/2026)
