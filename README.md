@@ -1,8 +1,8 @@
-# sepsis-prediction
+# Sepsis Prediction
 
 Este repositório traz o estudo de predição de sepse de início hospitalar no MIMIC-III, que compara um XGBoost só com dados estruturados e um XGBoost com dados estruturados e notas clínicas. Todo o estudo está no caderno [`notebooks/estudo.ipynb`](notebooks/estudo.ipynb).
 
-## Motivação/Objetivo
+## Motivação e Objetivo
 
 A sepse é uma disfunção orgânica com risco de vida causada por uma resposta desregulada do organismo a uma infecção. Na prática, ela é reconhecida quando um paciente com infecção suspeita tem um aumento agudo de pelo menos 2 pontos no escore SOFA (*Sequential Organ Failure Assessment*), que soma a disfunção de seis sistemas do corpo (SINGER et al., 2016). Este estudo trata da sepse de início hospitalar (*hospital-onset sepsis*, HOS), que se desenvolve mais de 48 horas depois da admissão no hospital, ao contrário da sepse que o paciente já traz ao chegar (GINESTRA et al., 2024).
 
