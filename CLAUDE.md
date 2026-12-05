@@ -2,7 +2,7 @@
 
 Código do Projeto de Aplicação: predição de sepse de início hospitalar (HOS) no MIMIC-III, comparando um XGBoost só com dados estruturados e um XGBoost com dados estruturados e notas clínicas (ClinicalBERT). Repositório público desde 04/12/2026; a versão entregue tem a tag `entrega-04-12-2026`.
 
-As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão no `CLAUDE.md` da pasta principal (`../CLAUDE.md`). Este arquivo traz só o que é deste repositório. Os documentos do estudo (Definição, Planejamento, Operação, Análise, Apêndices, `TAREFAS.md`) ficam em `../sepsis-prediction-docs`. Em dúvida sobre o que o estudo manda fazer, leia lá antes de decidir; não invente critério de coorte, rótulo ou métrica.
+As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão no `CLAUDE.md` da pasta principal do projeto, a pasta que contém este repositório, o de documentação e `copias/`. Este arquivo traz só o que é deste repositório. Os documentos do estudo (Definição, Planejamento, Operação, Análise, Apêndices, `TAREFAS.md`) ficam no repositório `sepsis-prediction-docs`, nessa mesma pasta principal. Em dúvida sobre o que o estudo manda fazer, leia lá antes de decidir; não invente critério de coorte, rótulo ou métrica.
 
 ## Estrutura
 
@@ -18,15 +18,13 @@ As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão
 
 ## Regras deste repositório
 
-- Saída de célula também vai para o Git e é pública: só agregados, gráficos sem um ponto por paciente, contagens de 1 a 9 como "< 10".
-- O caderno e os comentários não citam a documentação de trabalho (§, A-, DV-, tarefas); só o README, os arquivos do repositório e o artigo.
+- Saída de célula também vai para o Git e é pública: só agregados e gráficos sem um ponto por paciente.
 - Nunca versione `data/`, `.env` nem credenciais. Nada de caminho absoluto no código. Seeds fixas.
-- Não execute o caderno sem a tarefa pedir: cada execução que olha o teste é um uso registrado na Operação §18.
 - Métrica principal: AUPRC; comparação por *bootstrap* pareado da diferença, α = 0,05, bicaudal. Relato pelo TRIPOD+AI.
 
 ## Stack e convenções
 
-- Python 3.14 no `.venv` da raiz. Instalar só as bibliotecas da tarefa, com o aval da Barbara; depois, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
+- Python 3.14 no `.venv` da raiz. Instalar só as bibliotecas da tarefa; depois, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
 - Banco: PostgreSQL local com o MIMIC-III e os conceitos do mimic-code em `mimiciii_derived`.
 - GPU GTX 1050 Ti (4 GB), usada só no ClinicalBERT; o XGBoost roda na CPU (`xgboost-cpu`).
 - Código e nomes em inglês; texto do caderno e comentários em português. Funções de apoio em células próprias, na seção 2.2; nada de células gigantes. Datas em dd/mm/aaaa.
@@ -153,7 +151,5 @@ Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executa
 
 ## Git
 
-- Branch `feature/<assunto>` a partir da `dev`, ligado a uma issue, com o PR para a `dev`; antes do push, `git merge origin/dev`. A `master` só recebe a `dev` inteira, num PR único, quando o conjunto de mudanças estiver completo e conferido (A-171).
-- O resto das regras de Git (gravar só com "Pode gravar", nunca mesclar, cópia de trabalho própria, sem link de sessão) está em `../CLAUDE.md`.
+- O fluxo de branches (`feature/<assunto>` a partir da `dev`, PR para a `dev`) e as regras de gravação estão no `CLAUDE.md` da pasta principal.
 - Não troque a licença nem acrescente dependência com licença incompatível sem avisar.
-- Se o código exigir mudança de coorte, rótulo, variáveis ou análise, pare e avise a Barbara: depois de haver resultados, é desvio na Operação, com data e motivo.
