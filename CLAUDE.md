@@ -147,10 +147,10 @@ Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco,
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
 ```
 
-Conferência de que uma mudança no caderno só mexeu em texto (7.3): compara com a `origin/master` (ou outra referência dada) a árvore de sintaxe do código, as saídas e a ordem das células, sem executar o caderno (segundos), da raiz do projeto:
+Conferência de que uma mudança no caderno só mexeu em texto (7.3): compara com a `origin/dev` (ou outra referência dada; o padrão do script é a `origin/master`) a árvore de sintaxe do código, as saídas e a ordem das células, sem executar o caderno (segundos), da raiz do projeto:
 
 ```bash
-python3 scripts/check_text_only.py origin/master
+python3 scripts/check_text_only.py origin/dev
 ```
 
 Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (leva cerca de 75 min; rodar uma vez, fora do notebook).
@@ -162,7 +162,8 @@ Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executa
 ### Git
 - **Nunca** inclua links de sessão ou de chat do claude.ai em commits, PRs, issues, comentários ou documentos (inclui o trailer `Claude-Session`).
 - Só grave no Git (commit, push, PR) depois que a Barbara disser **"Pode gravar"**. A permissão vale para o pedido atual, não para os seguintes. Editar arquivos é permitido sem isso.
-- Trabalhe sempre num **branch próprio** (a partir da `master`, nome legível: `feature/coorte`, `feature/rotulo-sepse`); nunca faça commit direto na `master` nem aprove ou mescle PR.
+- Trabalhe sempre num **branch próprio** (a partir da `dev`, nome legível: `feature/coorte`, `feature/rotulo-sepse`), com o PR para a `dev`; nunca faça commit direto na `master` nem na `dev`, nem aprove ou mescle PR. Antes do push, `git merge origin/dev`.
+- A `master` é a versão pública: só recebe a `dev` inteira, num PR único, quando o conjunto de mudanças estiver completo e conferido (A-171). A versão entregue em 04/12/2026 tem a tag `entrega-04-12-2026`.
 - Commits **pequenos e frequentes**, um assunto por commit; nunca misture assuntos diferentes. Mensagem em português, no imperativo, dizendo claramente o que mudou.
 - Use Issues do GitHub para etapas e bugs; cada branch deve estar ligado a uma issue (as etapas 5.x de `TAREFAS.md` são bons candidatos).
 - Repositório privado durante o desenvolvimento e **público na entrega** (27/11/2026, tarefa 7.6): antes disso, conferir que não há dado de paciente em saídas nem no histórico. Não troque a licença nem adicione dependências com licença incompatível sem avisar.
