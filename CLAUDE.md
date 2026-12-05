@@ -1,41 +1,35 @@
 # sepsis-prediction
 
-Código do Projeto de Aplicação (disciplina de aprendizado de máquina em saúde): predição de **sepse de início hospitalar (HOS)** no MIMIC-III, comparando XGBoost só com dados estruturados × XGBoost com dados estruturados + notas clínicas (ClinicalBERT). Entrega final: **27/11/2026**.
+Código do Projeto de Aplicação: predição de sepse de início hospitalar (HOS) no MIMIC-III, comparando um XGBoost só com dados estruturados e um XGBoost com dados estruturados e notas clínicas (ClinicalBERT). Repositório público desde 04/12/2026; a versão entregue tem a tag `entrega-04-12-2026`.
 
-Este repositório guarda só o código e o notebook. Os documentos do estudo (Definição, Planejamento, Operação, decisões D1–D8, TAREFAS.md) ficam no repositório irmão `../sepsis-prediction-docs`. **Em caso de dúvida sobre o que o estudo manda fazer, leia lá antes de decidir**; não invente critérios de coorte, rótulo ou métrica.
+As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão no `CLAUDE.md` da pasta principal (`../CLAUDE.md`). Este arquivo traz só o que é deste repositório. Os documentos do estudo (Definição, Planejamento, Operação, Análise, Apêndices, `TAREFAS.md`) ficam em `../sepsis-prediction-docs`. Em dúvida sobre o que o estudo manda fazer, leia lá antes de decidir; não invente critério de coorte, rótulo ou métrica.
 
-## Estrutura (caderno único, A-103)
+## Estrutura
 
-- `notebooks/estudo.ipynb`: **caderno único**, com as seções descritas em `../sepsis-prediction-docs/general-docs/5 - Apresentação e Empacotamento do Estudo.md`. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células.
-- SQL: **só extração**, escrito dentro das células do caderno (critérios de inclusão e exclusão 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
-- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário e as regras da classificação da QP2 (`qp2_rules.csv`, congelado antes da execução), em CSV revisável, lidos pelo caderno.
-- Testes: no próprio caderno, em Python simples, sem biblioteca de testes, rodando a cada execução (Planejamento §13).
-- `data/`: dados e representações do ClinicalBERT salvas em disco. **Fora do Git.**
-- `scripts/run_notebook.py`: executa as células do caderno fora do kernel, em segundo plano (representações das notas, §13); `--from` e `--stop-at` podem ser repetidos, um trecho por par, na ordem do caderno.
-- `scripts/check_text_only.py`: confere que uma mudança no caderno só mexeu em texto (código, saídas e ordem das células iguais aos da referência), sem executá-lo (7.3).
-- `requirements.txt`: versões fixadas das bibliotecas.
-- `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
+- `notebooks/estudo.ipynb`: caderno único, com as seções da Apresentação e Empacotamento. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células. Os títulos das seções são âncoras dos comandos abaixo: não os mude sem atualizar os comandos, o `README.md` e o `scripts/run_notebook.py`.
+- SQL: só extração, escrito nas células (critérios 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
+- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário da QP2 (`qp2_rules.csv`, congelado antes da execução), em CSV, lidos pelo caderno.
+- Testes: no próprio caderno, em Python simples, rodando a cada execução; a função `check` interrompe a execução se uma regra falhar.
+- `data/`: dados, representações e resultados. Fora do Git.
+- `figuras/`: figuras do README, tiradas das saídas gravadas do caderno (só agregados).
+- `scripts/run_notebook.py`: executa células do caderno fora do kernel, em segundo plano; `--from` e `--stop-at` podem ser repetidos, um trecho por par.
+- `scripts/check_text_only.py`: prova, sem executar, que uma mudança no caderno só mexeu em texto (código, saídas e ordem iguais aos da referência).
+- `requirements.txt`: versões fixadas. `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
 
-## Regras que não podem ser quebradas
+## Regras deste repositório
 
-- **Nunca leia, imprima ou cole linhas do MIMIC-III** (nem em saída de célula, log ou resposta). Trabalhe com agregados, contagens e esquemas. O termo de uso dos dados proíbe compartilhá-los; saídas de notebook também vão para o Git.
-- Nunca versione `data/`, `.env`, credenciais do banco ou notebooks com saída contendo dados de pacientes (limpar saídas antes do commit).
-- Nenhum componente do estudo é cortado; se faltar tempo, acrescentam-se horas (A-100, que substitui a ordem de corte da decisão 0.2).
-- Defina o rótulo e a coorte **antes** de olhar resultados dos modelos; qualquer desvio do plano vai para a Operação do Estudo, não é corrigido em silêncio.
-- Reprodutibilidade: seeds fixas, versões em `requirements.txt`, nada de caminhos absolutos no código.
+- Saída de célula também vai para o Git e é pública: só agregados, gráficos sem um ponto por paciente, contagens de 1 a 9 como "< 10".
+- O caderno e os comentários não citam a documentação de trabalho (§, A-, DV-, tarefas); só o README, os arquivos do repositório e o artigo.
+- Nunca versione `data/`, `.env` nem credenciais. Nada de caminho absoluto no código. Seeds fixas.
+- Não execute o caderno sem a tarefa pedir: cada execução que olha o teste é um uso registrado na Operação §18.
+- Métrica principal: AUPRC; comparação por *bootstrap* pareado da diferença, α = 0,05, bicaudal. Relato pelo TRIPOD+AI.
 
-## Stack e ambiente
+## Stack e convenções
 
-- Python em ambiente virtual (DataSpell/PyCharm). Instalar **só as bibliotecas da etapa**: pandas, numpy, scikit-learn, xgboost, matplotlib, conector PostgreSQL; `torch` (com CUDA, para a GPU) e `transformers` desde a etapa 5.7; `shap` desde a 5.8 (teste do SHAP no piloto).
-- Banco: PostgreSQL local com MIMIC-III e conceitos do mimic-code em `mimiciii_derived` (decisão D8). Confira se o schema já existe antes de construí-lo.
-- **GPU:** GeForce GTX 1050 Ti (4 GB, arquitetura Pascal, sm_61), driver NVIDIA 580.178.04, usada só no ClinicalBERT. O XGBoost continua na CPU (`xgboost-cpu`), salvo decisão da Barbara. Salve as representações das notas em `data/` para não recalcular.
-
-## Convenções
-
-- Código e nomes de variáveis/funções em inglês; texto de notebook, comentários explicativos e documentação em **português (pt-BR)**.
-- Notebook comentado célula a célula, com cada decisão justificada no texto (tarefa 7.2). Funções de apoio ficam em células próprias, na seção de funções de apoio; nada de células gigantes.
-- Métrica principal: **AUPRC**; comparação por bootstrap pareado da diferença, α = 0,05, bicaudal. Siga o TRIPOD+AI no relato.
-- Datas no formato dd/mm/aaaa.
+- Python 3.14 no `.venv` da raiz. Instalar só as bibliotecas da tarefa, com o aval da Barbara; depois, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
+- Banco: PostgreSQL local com o MIMIC-III e os conceitos do mimic-code em `mimiciii_derived`.
+- GPU GTX 1050 Ti (4 GB), usada só no ClinicalBERT; o XGBoost roda na CPU (`xgboost-cpu`).
+- Código e nomes em inglês; texto do caderno e comentários em português. Funções de apoio em células próprias, na seção 2.2; nada de células gigantes. Datas em dd/mm/aaaa.
 
 ## Comandos
 
@@ -47,7 +41,7 @@ source .venv/bin/activate
 pip install -r requirements.txt
 ```
 
-Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv/bin/python` (Settings > Python Interpreter) e abra `notebooks/estudo.ipynb`, selecionando esse mesmo interpretador como kernel. Antes de qualquer entrega, reinicie o kernel e execute todas as células em ordem.
+Abrir o notebook: no DataSpell, configure o interpretador do projeto como `.venv/bin/python` (Settings > Python Interpreter) e abra `notebooks/estudo.ipynb`, selecionando esse mesmo interpretador como kernel. Abrir com as saídas gravadas não executa nada; executar só quando a tarefa pedir (ver as regras acima).
 
 `requirements.txt` guarda as versões fixadas (`pip freeze`). Para o XGBoost usa-se `xgboost-cpu` (sem GPU); `import xgboost` continua igual. `torch` e `transformers` entraram na etapa 5.7, `shap` na 5.8 e `statsmodels` na 5.12 (parte 2, curva de calibração): ao instalar outra biblioteca, refaça o `pip freeze > requirements.txt` (sem o `pandas-stubs`, que o DataSpell instala).
 
@@ -157,19 +151,9 @@ Construir o `mimiciii_derived`: comandos e commit do mimic-code no `README.md` (
 
 Testes: rodam dentro do caderno, a cada execução (reiniciar o kernel e executar todas as células): a função `check` interrompe a execução se alguma regra falhar. Os casos inventados ficam nas células de funções de apoio (seção 2.2). Os testes de vazamento (§13, A-124) ficam na célula seguinte à etapa que conferem, com o nome `vazamento (n)`: regras 1 a 4 até a 2.3.16; as regras 5 a 7 dentro da validação cruzada (3.1) e depois da busca e do limiar (3.2); na 3.3, a regra 5 nas matrizes do teste e as regras 6 e 7 como "nenhum ajuste" e "arquivos do teste iguais ao SHA-256". A célula da avaliação única no teste não regrava as predições: se elas existem, só confere que são idênticas (A-129). As seções 2.1 a 2.3 levam cerca de 3 min, com pico de memória de cerca de 5 GiB, quando as representações das notas já estão em `data/note_embeddings/`; sem elas, a seção 2.3.15 as calcula, o que leva cerca de 3 h 50 min na GPU. Não há lint. **Não invente comandos.** Quando algo mudar, atualize esta seção.
 
-## Regras de trabalho (obrigatórias)
+## Git
 
-### Git
-- **Nunca** inclua links de sessão ou de chat do claude.ai em commits, PRs, issues, comentários ou documentos (inclui o trailer `Claude-Session`).
-- Só grave no Git (commit, push, PR) depois que a Barbara disser **"Pode gravar"**. A permissão vale para o pedido atual, não para os seguintes. Editar arquivos é permitido sem isso.
-- Trabalhe sempre num **branch próprio** (a partir da `dev`, nome legível: `feature/coorte`, `feature/rotulo-sepse`), com o PR para a `dev`; nunca faça commit direto na `master` nem na `dev`, nem aprove ou mescle PR. Antes do push, `git merge origin/dev`.
-- A `master` é a versão pública: só recebe a `dev` inteira, num PR único, quando o conjunto de mudanças estiver completo e conferido (A-171). A versão entregue em 04/12/2026 tem a tag `entrega-04-12-2026`.
-- Commits **pequenos e frequentes**, um assunto por commit; nunca misture assuntos diferentes. Mensagem em português, no imperativo, dizendo claramente o que mudou.
-- Use Issues do GitHub para etapas e bugs; cada branch deve estar ligado a uma issue (as etapas 5.x de `TAREFAS.md` são bons candidatos).
-- Repositório privado durante o desenvolvimento e **público na entrega** (27/11/2026, tarefa 7.6): antes disso, conferir que não há dado de paciente em saídas nem no histórico. Não troque a licença nem adicione dependências com licença incompatível sem avisar.
-
-### Versionamento
-Não há tag: vale o número da versão. Documento em 1.0 só muda se for indispensável e sobe para 1.1, 1.2…, com o motivo no Apêndice A e, se já houver resultados, também na Operação do Estudo (em `../sepsis-prediction-docs`). Se o código exigir mudança de coorte, rótulo, variáveis ou análise, pare e avise a Barbara.
-
-### Aprendizado primeiro
-A Barbara está aprendendo com o projeto. Antes de escrever código, explique em poucas linhas o que será feito e por quê, e explique cada conceito novo (SQL, XGBoost, bootstrap, ClinicalBERT...) antes de propor uma decisão. Escreva em passos pequenos; depois de cada passo, resuma o que foi feito e espere o aval antes de seguir.
+- Branch `feature/<assunto>` a partir da `dev`, ligado a uma issue, com o PR para a `dev`; antes do push, `git merge origin/dev`. A `master` só recebe a `dev` inteira, num PR único, quando o conjunto de mudanças estiver completo e conferido (A-171).
+- O resto das regras de Git (gravar só com "Pode gravar", nunca mesclar, cópia de trabalho própria, sem link de sessão) está em `../CLAUDE.md`.
+- Não troque a licença nem acrescente dependência com licença incompatível sem avisar.
+- Se o código exigir mudança de coorte, rótulo, variáveis ou análise, pare e avise a Barbara: depois de haver resultados, é desvio na Operação, com data e motivo.
