@@ -151,7 +151,7 @@ Execução no teste (3.3.17), em segundo plano: só roda o SHAP com `SHAP_TEST=1
 SHAP_TEST=1 nohup setsid .venv/bin/python scripts/run_notebook.py --from "#### 3.3.17 SHAP por palavra no teste" --with-data --save-outputs --stop-at "### 3.4" > logs/shap_teste.out 2>&1 &
 ```
 
-Tabela, gráfico e ficha local (3.3.18): lê só o que a 3.3.17 gravou, sem GPU; grava a tabela em `data/apresentacao/` e a ficha local em `data/shap_palavras/ficha_shap.csv` e `ficha_shap.html` (fora do Git, só para a autora: não abrir com assistente de IA, A-166). É um uso do teste. Levou 3 min 43 s em 07/12/2026:
+Tabela, gráfico e ficha local (3.3.18) e categoria da nota decisiva por direção (3.3.19, análise descritiva depois dos resultados, decisão da autora em 07/12/2026): leem só o que a 3.3.17 gravou, sem GPU; grava a tabela em `data/apresentacao/` e a ficha local em `data/shap_palavras/ficha_shap.csv` e `ficha_shap.html` (fora do Git, só para a autora: não abrir com assistente de IA, A-166). É um uso do teste. Levou 3 min 43 s em 07/12/2026 (a 3.3.19 sozinha, com `--from "#### 3.3.19 SHAP por palavra"`, 3 min 45 s):
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 3.3.18 SHAP por palavra" --with-data --save-outputs --stop-at "### 3.4" > logs/shap_tabela.out 2>&1
