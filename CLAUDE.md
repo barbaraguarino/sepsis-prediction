@@ -8,7 +8,7 @@ As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão
 
 - `notebooks/estudo.ipynb`: caderno único, com as seções da Apresentação e Empacotamento. Limpeza, janelas, rótulo, critério de exclusão 5, variáveis, divisão treino/teste e funções de apoio ficam em pandas, nas células. Os títulos das seções são âncoras dos comandos abaixo: não os mude sem atualizar os comandos, o `README.md` e o `scripts/run_notebook.py`.
 - SQL: só extração, escrito nas células (critérios 1 a 4 e leitura da base e do `mimiciii_derived`); nada é gravado no banco. Os scripts do mimic-code ficam numa cópia local em `sql/mimic-code/`, ignorada pelo Git; o commit usado está no `README.md`.
-- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário da QP2 (`qp2_rules.csv`, congelado antes da execução), em CSV, lidos pelo caderno.
+- `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário da QP2 (`qp2_rules.csv`, congelado antes da execução) e a lista de cobertura do SHAP por palavra (`shap_cobertura.csv`, congelada antes do teste), em CSV, lidos pelo caderno.
 - Testes: no próprio caderno, em Python simples, rodando a cada execução; a função `check` interrompe a execução se uma regra falhar.
 - `data/`: dados, representações e resultados. Fora do Git.
 - `figuras/`: figuras do README, tiradas das saídas gravadas do caderno (só agregados).
@@ -137,6 +137,24 @@ Modo de apresentação (A-133; Apresentação e Empacotamento, §32), sem banco,
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
+```
+
+SHAP por palavra na nota decisiva (FB3.5 a FB3.7; A-182 a A-186), da raiz do projeto (ou de um `git worktree` com `data`, `logs`, `.venv` e `sql/mimic-code` como atalhos). Medição do tempo e comparação extra no treino (3.3.16), gravadas em `data/shap_palavras/medicao.json` e `comparacao_extra.json`; rodar de novo só relê os arquivos. Levaram 28 min e 16 min de máquina em 06/12/2026:
+
+```bash
+.venv/bin/python scripts/run_notebook.py --from "#### 3.3.16 SHAP por palavra" --with-data --save-outputs --stop-at "#### 3.3.17 SHAP por palavra" > logs/shap_medicao.out 2>&1
+```
+
+Execução no teste (3.3.17), em segundo plano: só roda o SHAP com `SHAP_TEST=1`, grava cada paciente em `data/shap_palavras/teste/` e retoma do primeiro que falta; sem a variável, só confere o que foi gravado. Lê o teste: cada execução é um uso, registrado na Operação §18. Guarde antes uma cópia de `data/apresentacao/` em `data/backups/<data-hora>/`. Executada uma vez, de 06/12/2026, 18h30, a 07/12/2026, 02h17: 7 h 46 min, 7,6 h de GPU (log `logs/shap_teste.out`; andamento em `logs/shap_palavras.log`):
+
+```bash
+SHAP_TEST=1 nohup setsid .venv/bin/python scripts/run_notebook.py --from "#### 3.3.17 SHAP por palavra no teste" --with-data --save-outputs --stop-at "### 3.4" > logs/shap_teste.out 2>&1 &
+```
+
+Tabela, gráfico e ficha local (3.3.18): lê só o que a 3.3.17 gravou, sem GPU; grava a tabela em `data/apresentacao/` e a ficha local em `data/shap_palavras/ficha_shap.csv` e `ficha_shap.html` (fora do Git, só para a autora: não abrir com assistente de IA, A-166). É um uso do teste. Levou 3 min 43 s em 07/12/2026:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 3.3.18 SHAP por palavra" --with-data --save-outputs --stop-at "### 3.4" > logs/shap_tabela.out 2>&1
 ```
 
 Conferência de que uma mudança no caderno só mexeu em texto (7.3): compara com a `origin/dev` (ou outra referência dada; o padrão do script é a `origin/master`) a árvore de sintaxe do código, as saídas e a ordem das células, sem executar o caderno (segundos), da raiz do projeto:
