@@ -11,7 +11,7 @@ As regras gerais (quem é a Barbara, papéis, dados, Git, texto público) estão
 - `catalogs/`: os três catálogos do rótulo (antibióticos, vias e tipos de amostra) e o dicionário da QP2 (`qp2_rules.csv`, congelado antes da execução) e a lista de cobertura do SHAP por palavra (`shap_cobertura.csv`, congelada antes do teste), em CSV, lidos pelo caderno.
 - Testes: no próprio caderno, em Python simples, rodando a cada execução; a função `check` interrompe a execução se uma regra falhar.
 - `data/`: dados, representações e resultados. Fora do Git.
-- `figuras/`: figuras do README, tiradas das saídas gravadas do caderno (só agregados).
+- `figuras/`: figuras do README, tiradas das saídas gravadas do caderno ou gravadas pela 3.4 (`metricas_limiar.png`, `alarmes_falsos.png`, `diferencas_auprc.png` e `tipo_nota_decisiva.png`); só agregados.
 - `scripts/run_notebook.py`: executa células do caderno fora do kernel, em segundo plano; `--from` e `--stop-at` podem ser repetidos, um trecho por par.
 - `scripts/check_text_only.py`: prova, sem executar, que uma mudança no caderno só mexeu em texto (código, saídas e ordem iguais aos da referência).
 - `requirements.txt`: versões fixadas. `NOTAS_IMPLEMENTACAO.md`: divergências e detalhes entre o plano e o código.
@@ -85,7 +85,7 @@ Classificação por regras da QP2 (5.12, parte 3; substitui a leitura humana, DV
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 3.3.8 Classificação por regras da QP2" --with-data --save-outputs --stop-at "#### 3.3.9 Modelo com ajuste fino" > logs/qp2_regras.out 2>&1
 ```
 
-Resumo dos resultados (3.4): só as seções 2.1 e 2.2 e a 3.4, que lê os arquivos gravados e confere o SHA-256, inclusive o do teste e o do relato das variantes A e B1 do ajuste fino (`*_test_sha256.txt` e `*_bootstrap_sha256.txt`); sem `--stop-at`, vai até o fim do caderno. Mostra medidas do teste: cada execução é um uso do teste, registrado na Operação §18. Executado em 21/11/2026 com o ajuste fino (log `logs/resumo_ft.out`, 21º uso do teste): 10 s, sem GPU:
+Resumo dos resultados (3.4): só as seções 2.1 e 2.2 e a 3.4, que lê os arquivos gravados e confere o SHA-256, inclusive o do teste e o do relato das variantes A e B1 do ajuste fino (`*_test_sha256.txt` e `*_bootstrap_sha256.txt`); sem `--stop-at`, vai até o fim do caderno. Grava em `figuras/` as quatro figuras do resumo do README. Mostra medidas do teste: cada execução é um uso do teste, registrado na Operação §18. Executado em 21/11/2026 com o ajuste fino (log `logs/resumo_ft.out`, 21º uso do teste): 10 s, sem GPU:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "### 3.4" --save-outputs > logs/resumo.out 2>&1
