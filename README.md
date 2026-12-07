@@ -1,4 +1,4 @@
-# Sepsis Prediction
+# Notas clínicas na predição de sepse de início hospitalar no MIMIC-III
 
 ![Python 3.14.4](figuras/selos/python.svg) ![Jupyter](figuras/selos/jupyter.svg) ![PostgreSQL 18.6](figuras/selos/postgresql.svg) ![XGBoost](figuras/selos/xgboost.svg) ![ClinicalBERT](figuras/selos/clinicalbert.svg) ![PyTorch](figuras/selos/pytorch.svg) ![MIMIC-III 1.4](figuras/selos/mimic.svg) [![Licença MIT](figuras/selos/licenca.svg)](LICENSE)
 
@@ -57,11 +57,17 @@ Os dados vêm do [MIMIC-III](https://physionet.org/content/mimiciii/1.4/) (*Medi
 
 Cada paciente entra uma vez, pela internação em que passou pela UTI pela primeira vez. O relógio começa na admissão no hospital, o tempo zero ($t_0$). Os modelos olham só as primeiras 48 horas, a janela de observação, e fazem uma única predição no fim dela, em $t_0 + 48$ h. É como um plantonista que lê tudo o que aconteceu nos dois primeiros dias e então diz se o paciente corre risco de ter sepse depois.
 
-A Figura 1 mostra quem entrou no estudo. Dos 46.520 pacientes da base, ficaram 19.840. O critério 3 usa o $\Delta t$, o tempo entre a admissão no hospital e a entrada na UTI.
+A Figura 1 mostra quem entrou no estudo. Dos 46.520 pacientes da base, ficaram 19.840, depois de cinco critérios aplicados em ordem:
+
+1. primeira passagem pela UTI: cada paciente entra só pela internação da sua primeira passagem pela UTI; saem 44;
+2. idade de pelo menos 18 anos na admissão: saem as crianças e os adolescentes, 7.968;
+3. entrada na UTI até 48 h depois da admissão no hospital, isto é, $\Delta t \le 48$ h, em que $\Delta t$ é o tempo entre a admissão e a entrada na UTI; saem 5.325;
+4. sem óbito nem alta antes de $t_0 + 48$ h: sai quem morreu ou foi embora antes do fim da janela, porque não haveria predição a fazer; saem 3.410;
+5. sem sepse iniciada antes do fim da janela: sai quem já teve sepse nas primeiras 48 horas, porque essa sepse não é de início hospitalar; saem 9.933.
 
 ![Fluxograma da coorte](figuras/fluxograma.png)
 
-Figura 1 — Fluxograma da coorte, o grupo de pacientes do estudo. As caixas azuis mostram quantos pacientes restam, e as cinza, quantos saem em cada critério. Fonte: elaboração própria; saída do caderno (seção 2.3.8).
+Figura 1 — Fluxograma da coorte, o grupo de pacientes do estudo. Como ler: de cima para baixo, cada caixa azul mostra quantos pacientes restam depois de um critério, e a caixa cinza ao lado, quantos saíram nele. O que concluir: os critérios que mais tiraram pacientes foram o 5, a sepse antes do fim da janela, e o 2, a idade. Fonte: elaboração própria; saída do caderno (seção 2.3.8).
 
 O rótulo é a resposta certa que o modelo tenta prever: se o paciente teve HOS depois da janela. Ele segue os critérios do Sepsis-3 (SINGER et al., 2016), aplicados como em SEYMOUR et al. (2016), em dois passos:
 
@@ -72,7 +78,7 @@ Na coorte final, 1.772 dos 19.840 pacientes tiveram HOS (8,93%). O tempo entre o
 
 ![Horizonte de predição](figuras/horizonte.png)
 
-Figura 2 — Horizonte de predição, o tempo entre o fim da janela e o início da HOS, em faixas de 24 h, nos pacientes com HOS da coorte e do teste. Barras à esquerda são casos que começaram mais cedo. Fonte: elaboração própria; saída do caderno (seção 3.2.3).
+Figura 2 — Horizonte de predição, o tempo entre o fim da janela e o início da HOS, em faixas de 24 h, nos pacientes com HOS da coorte e do teste. À esquerda, os 1.772 pacientes com HOS da coorte, e à direita, os 354 do teste. Como ler: cada barra é uma faixa de tempo, e a altura é o número de pacientes que começaram a HOS naquela faixa; a primeira barra são os casos que começaram nas primeiras 24 h depois da janela, e a última junta todos os que começaram depois de 192 h. O que concluir: o horizonte não é fixo. Na coorte, a mediana foi de 55,8 h, e metade dos casos começou entre 21,3 h e 118,0 h depois da janela; no teste, a mediana foi de 63,8 h. Os casos tardios, depois de 192 h, ou 8 dias, também são muitos. O modelo faz uma só predição e precisa servir tanto para os casos próximos quanto para os distantes. Fonte: elaboração própria; saída do caderno (seção 3.2.3).
 
 Os dois modelos recebem as mesmas 15 variáveis estruturadas, e só o combinado recebe o texto, como mostra a Tabela 1. As variáveis seguem os seis sistemas do SOFA. O texto passa antes pelo ClinicalBERT, um modelo de linguagem, isto é, uma rede neural treinada para representar texto, neste caso com notas clínicas (ALSENTZER et al., 2019). Ele transforma cada trecho de nota em 768 números. Trechos com sentido parecido recebem números parecidos, e é assim que o XGBoost consegue usar o texto.
 
@@ -110,6 +116,8 @@ Tabela 2 — Etapas de preparação dos dados.
 | Representação | Cada bloco vira 768 números no ClinicalBERT, sem treiná-lo de novo. As médias por nota e por paciente, como em AMROLLAHI et al. (2020), estão na [Formalização matemática](#formalização-matemática) | 2.3.15 |
 
 Fonte: elaboração própria.
+
+A Tabela 1 usa o pior valor de cada variável na janela, como o menor valor de plaquetas ou a maior creatinina, porque é o pior momento que mostra a falha de um órgão, como no próprio SOFA. Uma variável fica ausente quando o exame não foi feito na janela ou quando o valor registrado está fora da faixa possível para o corpo humano. Os ausentes não foram preenchidos com um valor inventado. O XGBoost aprende, em cada pergunta das árvores, para que lado mandar o paciente sem a medida, e a própria falta de um exame pode carregar informação, se ele for pedido mais para quem parece mais doente.
 
 Vazamento é quando o modelo recebe, sem querer, informação que entrega a resposta ou que ainda não existiria no momento da predição, como uma nota escrita depois da janela. Um modelo com vazamento parece bom no estudo e falha na prática. A cada execução, testes automáticos conferem sete regras contra vazamento, e todas passaram (seção 2.2.13).
 
@@ -260,61 +268,37 @@ Todas as medidas foram calculadas no conjunto de teste, com IC 95% do *bootstrap
 
 ### Amostras usadas para treinamento, validação e teste
 
-A Figura 3 mostra a divisão dos 19.840 pacientes (seção 2.3.10), e a Tabela 6, o tamanho e o uso de cada parte.
+A Figura 3 mostra como os 19.840 pacientes foram divididos (seção 2.3.10). O treino, com 15.872 pacientes, dos quais 1.418 com HOS (8,93%), serviu para a busca de hiperparâmetros, a escolha do limiar e o treino final. Dentro dele, as 5 dobras da validação cruzada fizeram o papel do conjunto de validação. O teste, com 3.968 pacientes, dos quais 354 com HOS (8,92%), ficou guardado e foi usado uma única vez, na avaliação final dos modelos congelados (seção 3.2.2). A proporção de HOS ficou quase igual nos dois, porque a divisão sorteou os pacientes com e sem HOS separadamente.
 
 ![Divisão dos pacientes em treino, validação e teste](figuras/divisao.png)
 
-Figura 3 — Divisão dos pacientes. Em cada rodada da validação cruzada, o modelo treina em 4 dobras, em cinza, e é avaliado na quinta, em laranja. O teste fica guardado até o fim. Fonte: elaboração própria; saída do caderno (seção 2.3.10).
-
-Tabela 6 — Conjuntos de dados.
-
-| Conjunto | Pacientes | Com HOS | Prevalência | Uso | Seção do caderno |
-|---|---|---|---|---|---|
-| Treino | 15.872 | 1.418 | 8,93% | Busca de hiperparâmetros e limiar e retreino final | 2.3.10 e 3.1.2 |
-| Validação | as 5 dobras do treino | — | — | Escolha dos hiperparâmetros e do limiar (Figura 3) | 3.1.1 |
-| Teste | 3.968 | 354 | 8,92% | Avaliação única dos modelos congelados | 3.2.2 |
-
-Fonte: elaboração própria; saída do caderno (seção 2.3.10).
+Figura 3 — Divisão dos pacientes. A barra de cima é a coorte inteira. Abaixo, à esquerda, o treino e, à direita, o teste. Cada linha de quadros é uma rodada da validação cruzada: o modelo treina nas 4 dobras cinza e é avaliado na dobra laranja. O teste não aparece nas rodadas porque fica guardado até o fim. Fonte: elaboração própria; saída do caderno (seção 2.3.10).
 
 ### Treinamento e validação cruzada
 
-Já no treino, antes de qualquer uso do teste, o combinado ficou à frente do só estruturado, como mostra a Tabela 7 (seção 3.1.1). O valor depois do ± é o desvio-padrão, que mostra quanto a AUPRC variou de uma dobra para outra.
+Já no treino, antes de qualquer uso do teste, o combinado ficou à frente do só estruturado (seção 3.1.1). Na média das 5 dobras, a AUPRC foi de 0,306 ± 0,022 no combinado, com a combinação de hiperparâmetros 5, de 0,231 ± 0,024 no só estruturado, com a combinação 37, e de 0,186 ± 0,011 na regressão logística, com `C` = 0,01. O valor depois do ± é o desvio-padrão, que mostra quanto a AUPRC variou de uma dobra para outra. A ordem dos modelos foi a mesma depois, no teste.
 
-Tabela 7 — AUPRC na validação cruzada, em média ± desvio-padrão nas 5 dobras, da combinação escolhida em cada modelo.
-
-| Modelo | Combinação escolhida | AUPRC |
-|---|---|---|
-| XGBoost só estruturado | 37 | 0,231 ± 0,024 |
-| XGBoost combinado | 5 | 0,306 ± 0,022 |
-| Regressão logística | `C` = 0,01 | 0,186 ± 0,011 |
-
-Fonte: elaboração própria; saída do caderno (seção 3.1.1).
-
-A Figura 4 mostra o erro dos dois XGBoost caindo a cada árvore nas 5 rodadas, e a Figura 5, o treino final com todo o treino (seção 3.1.2). Essas curvas servem para ver se o modelo decorou o treino. Se o erro no treino continua caindo e o erro na validação sobe, o modelo está se ajustando demais aos pacientes que já viu. Depois, os modelos foram congelados com SHA-256, uma impressão digital que muda se o arquivo mudar.
+As Figuras 4 e 5 servem para ver se o modelo decorou o treino. Cada árvore nova do XGBoost corrige um pouco os erros das anteriores, e o erro cai. Se o erro no treino continua caindo e o erro na validação para de cair ou sobe, as árvores novas só estão decorando os pacientes que o modelo já viu.
 
 ![Perda por árvore na validação cruzada](figuras/perda_validacao_cruzada.png)
 
-Figura 4 — Erro por árvore dos dois XGBoost na validação cruzada, no treino, em azul, e na validação, em laranja. Quando a curva laranja para de cair, novas árvores já não ajudam em pacientes novos. Fonte: elaboração própria; saída do caderno (seção 3.1.1).
+Figura 4 — Erro por árvore dos dois XGBoost nas 5 rodadas da validação cruzada, com o só estruturado à esquerda e o combinado à direita, no treino, em azul, e na validação, em laranja. O eixo horizontal é o número de árvores, e o vertical, a entropia cruzada, o erro definido na [Formalização matemática](#formalização-matemática). Como ler: a distância entre a curva azul e a laranja mostra quanto o modelo vai melhor nos pacientes que já viu do que nos novos. O que concluir: no só estruturado, as curvas se estabilizam com pouca distância entre o treino e a validação. No combinado, o erro no treino continua caindo até o fim, e o da validação para de cair perto de 300 árvores e sobe um pouco depois, um sinal leve de que o modelo começa a decorar o treino. Uma explicação possível é o número de entradas: 783 no combinado, contra 15 no só estruturado. Fonte: elaboração própria; saída do caderno (seção 3.1.1).
 
 ![Perda no retreino final](figuras/perda_retreino.png)
 
-Figura 5 — Erro por árvore no treino final dos dois XGBoost, com todo o treino. Cada curva termina no número de árvores escolhido. Fonte: elaboração própria; saída do caderno (seção 3.1.2).
+Figura 5 — Erro por árvore no treino final dos dois XGBoost, com todo o treino. Como ler: cada curva termina no número de árvores escolhido na busca. O que concluir: o erro cai de forma suave, sem saltos, como na validação cruzada. Depois deste passo, os modelos foram congelados com SHA-256, uma impressão digital do arquivo que muda se ele mudar. Fonte: elaboração própria; saída do caderno (seção 3.1.2).
 
 ### Resultados no teste e hipótese da QP1
 
-O modelo com as notas foi melhor que o modelo só com dados estruturados. A AUPRC subiu de 0,219 para 0,273, como mostra a Figura 6.
+O modelo com as notas foi melhor que o modelo só com dados estruturados. A AUPRC subiu de 0,219 para 0,273, como mostram a Figura 6 e a Tabela 6.
 
 A diferença foi de 0,0542, com IC 95% de 0,0149 a 0,0935 e valor-p de 0,0076. O valor-p é a chance de ver uma diferença assim, ou maior, se as notas não fizessem diferença nenhuma. O intervalo não inclui o zero, então a hipótese nula foi rejeitada (seção 3.2.4): os dados indicam que as notas ajudam. O ganho existe, mas o seu tamanho é incerto, porque o valor verdadeiro pode estar em qualquer ponto do intervalo.
 
 ![AUPRC no teste por modelo](figuras/auprc_teste.png)
 
-Figura 6 — AUPRC de cada modelo e de cada escore clínico no teste. O ponto é o valor, e a linha é o IC 95%. Quanto mais à direita, melhor. A linha tracejada é o acaso. Fonte: elaboração própria; saída do caderno (seções 3.2.8 e 3.4).
+Figura 6 — AUPRC de cada modelo e de cada escore clínico no teste. Como ler: o ponto é o valor, e a linha horizontal é o IC 95%; quanto mais à direita, melhor, e a linha tracejada vertical é a AUPRC do acaso, igual à prevalência de HOS no teste. O que concluir: os dois XGBoost ficam bem à direita do acaso, e o combinado, à direita do só estruturado. Os intervalos dos dois se sobrepõem, mas isso sozinho não decide a comparação, porque os dois modelos foram avaliados nos mesmos pacientes. Quem decide é o intervalo da diferença pareada, que não inclui o zero. Fonte: elaboração própria; saída do caderno (seções 3.2.8 e 3.4).
 
-Os dois modelos ainda erram muito. No limiar escolhido, os dois avisaram cerca de 80% dos pacientes com HOS. O combinado encontrou 289 dos 354 pacientes com HOS e deu 1.578 alarmes falsos. O só estruturado encontrou 281 e deu 1.742 alarmes falsos. Nos dois, a maior parte dos alertas seria falsa.
-
-A Tabela 8 traz as medidas gerais de todos os modelos, e a Tabela 9, as medidas no limiar. A regressão logística, o modelo de referência mais simples, ficou abaixo dos dois XGBoost. Os escores clínicos estão na seção seguinte.
-
-Tabela 8 — Métricas sem limiar no teste.
+Tabela 6 — Métricas sem limiar no teste, com o IC 95%.
 
 | Modelo | AUPRC (IC 95%) | AUROC (IC 95%) | *Brier Score* (IC 95%) |
 |---|---|---|---|
@@ -327,26 +311,25 @@ Tabela 8 — Métricas sem limiar no teste.
 
 Maior é melhor, salvo no *Brier Score*. Fonte: elaboração própria; saída do caderno (seções 3.2.2 e 3.4).
 
-Tabela 9 — Métricas no limiar de decisão, no teste.
+Uma AUPRC de 0,273 parece baixa, mas precisa ser lida contra o acaso, que aqui é a prevalência de HOS no teste, 8,92%. A AUPRC de um modelo perfeito seria 1. O combinado ficou bem acima do acaso, e ainda longe do perfeito.
 
-| Modelo | Limiar | Sensibilidade | Especificidade | VPP | F1 | Acurácia | VP / FP / FN / VN |
-|---|---|---|---|---|---|---|---|
-| XGBoost só estruturado | 0,0619 | 0,794 (0,751–0,836) | 0,518 (0,501–0,534) | 0,139 (0,131–0,146) | 0,236 (0,224–0,249) | 0,543 (0,527–0,558) | 281 / 1.742 / 73 / 1.872 |
-| XGBoost combinado | 0,0338 | 0,816 (0,777–0,856) | 0,563 (0,547–0,579) | 0,155 (0,147–0,163) | 0,260 (0,247–0,273) | 0,586 (0,571–0,601) | 289 / 1.578 / 65 / 2.036 |
-| Combinado com mascaramento | 0,0342 | 0,805 (0,763–0,845) | 0,562 (0,546–0,578) | 0,153 (0,144–0,161) | 0,257 (0,243–0,269) | 0,584 (0,569–0,599) | 285 / 1.582 / 69 / 2.032 |
-| Regressão logística | 0,0684 | 0,780 (0,737–0,822) | 0,451 (0,435–0,467) | 0,122 (0,115–0,129) | 0,211 (0,199–0,222) | 0,480 (0,465–0,495) | 276 / 1.984 / 78 / 1.630 |
-| Ajuste fino, variante A (exploratório) | 0,0724 | 0,808 (0,766–0,847) | 0,465 (0,449–0,481) | 0,129 (0,122–0,135) | 0,222 (0,211–0,233) | 0,495 (0,480–0,510) | 286 / 1.934 / 68 / 1.680 |
-| Ajuste fino, variante B1 (exploratório) | 0,0664 | 0,791 (0,749–0,833) | 0,516 (0,500–0,532) | 0,138 (0,130–0,145) | 0,235 (0,222–0,247) | 0,541 (0,525–0,556) | 280 / 1.748 / 74 / 1.866 |
+Para usar um modelo, é preciso um limiar: acima dele, o paciente recebe alerta. O limiar de cada modelo foi escolhido no treino para encontrar pelo menos 80% dos pacientes com HOS. A Figura 7 mostra o que acontece no teste com esse limiar.
 
-VP, FP, FN e VN: verdadeiros positivos, falsos positivos, falsos negativos e verdadeiros negativos. Fonte: elaboração própria; saída do caderno (seções 3.2.2 e 3.4).
+![Acertos e alarmes falsos de cada modelo](figuras/metricas_limiar.png)
+
+Figura 7 — Acertos e alarmes falsos de cada modelo no limiar de decisão, no teste. Uma parte mostra os 354 pacientes com HOS, divididos entre os que receberam alerta e os que o modelo perdeu. A outra mostra os 3.614 pacientes sem HOS, divididos entre os que ficaram sem alarme e os que receberam um alarme falso. Como ler: quanto mais pacientes com HOS com alerta, melhor, e quanto menos alarmes falsos, também. O que concluir: o combinado encontrou 289 dos 354 pacientes com HOS e deu 1.578 alarmes falsos; o só estruturado encontrou 281 e deu 1.742. A cada 100 alertas do combinado, cerca de 15 acertam, um VPP de 0,155; no só estruturado, cerca de 14, um VPP de 0,139. Nos dois, a maior parte dos alertas seria falsa. Fonte: elaboração própria; saída do caderno (seção 3.4).
+
+A regressão logística, o modelo de referência mais simples, ficou abaixo dos dois XGBoost em todas as medidas. As medidas no limiar com o IC 95% de cada modelo estão na seção 3.4 do caderno.
+
+O limiar escolhido é só um ponto. A Figura 8 mostra todos os limiares possíveis de uma vez, e a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida como um risco.
 
 ![Curvas de precisão–revocação e ROC](figuras/curvas_pr_roc.png)
 
-Figura 7 — Curvas de precisão–revocação e ROC no teste. Curva mais alta, ou mais perto do canto superior esquerdo, é melhor. O ponto marca o limiar de cada modelo. Fonte: elaboração própria; saída do caderno (seção 3.2.5).
+Figura 8 — Curvas de precisão–revocação, à esquerda, e ROC, à direita, no teste. A revocação é o mesmo que a sensibilidade. Cada ponto de uma curva é um limiar diferente. Na curva de precisão–revocação, quanto mais à direita, mais pacientes com HOS são encontrados, e quanto mais alto, mais alertas acertam; a AUPRC é a área sob essa curva. Na ROC, o canto superior esquerdo é o ideal, e a diagonal tracejada é o acaso; a AUROC é a área sob ela. O círculo marca o limiar escolhido de cada modelo. O que concluir: o combinado fica acima do só estruturado em quase toda a extensão das duas curvas, e não só no limiar escolhido. Fonte: elaboração própria; saída do caderno (seção 3.2.5).
 
 ![Curvas de calibração](figuras/calibracao.png)
 
-Figura 8 — Calibração no teste: o risco previsto contra o observado. Sobre a diagonal, o risco previsto acerta. Fonte: elaboração própria; saída do caderno (seção 3.2.6).
+Figura 9 — Calibração no teste: a probabilidade prevista, no eixo horizontal, contra a frequência observada de HOS, no eixo vertical. Como ler: na diagonal tracejada, a probabilidade acerta; por exemplo, entre os pacientes com 30% de probabilidade prevista, 30% tiveram HOS. Uma curva abaixo da diagonal indica que o modelo prevê mais risco do que aconteceu. Cada curva termina na maior probabilidade que o modelo deu no teste. O que concluir: os modelos acompanham a diagonal até cerca de 0,3. Acima disso, as curvas ficam abaixo da diagonal, mais no só estruturado: quando ele prevê um risco alto, a HOS aconteceu menos do que ele previu. O *Brier Score* dos modelos ficou entre 0,075 e 0,078 (Tabela 6). Fonte: elaboração própria; saída do caderno (seção 3.2.6).
 
 ### Escores clínicos usados nos hospitais
 
@@ -359,75 +342,37 @@ Os hospitais já usam escores simples para reconhecer pacientes graves. Cada esc
 
 Os escores foram calculados hora a hora nas 48 horas da janela, como na prática. Cada medida vale até a próxima, e um sinal que nunca foi medido conta 0 ponto. O paciente recebe alarme se alguma hora atingir o corte. A comparação é descritiva, sem teste de hipótese (seção 3.2.8).
 
-Os quatro escores separaram mal os pacientes com e sem HOS, como mostra a Tabela 10. A maior AUPRC foi a do SOFA, 0,161, abaixo das AUPRC dos dois XGBoost na Tabela 8. As do qSOFA, do SIRS e do NEWS2 ficaram perto da prevalência de HOS no teste, 8,92%, que é a AUPRC do acaso.
+A AUPRC dos quatro escores está na Figura 6. Os escores separaram mal os pacientes com e sem HOS. A maior AUPRC foi a do SOFA, 0,161, abaixo das AUPRC dos dois XGBoost. As do qSOFA, do SIRS e do NEWS2, entre 0,099 e 0,113, ficaram perto da prevalência de HOS no teste, 8,92%, que é a AUPRC do acaso (seção 3.2.8).
 
-Tabela 10 — Escores clínicos no teste, cada um no seu corte.
+Um escore e um modelo só podem ser comparados de forma justa se encontrarem a mesma quantidade de pacientes com HOS. Por isso, para cada escore, cada XGBoost recebeu um limiar escolhido no treino que alcança pelo menos a sensibilidade do escore. Com a sensibilidade igualada, vence quem dá menos alarmes falsos, isto é, alertas em pacientes que não tiveram HOS. A Figura 10 mostra essa comparação.
 
-| Escore (corte) | AUPRC | AUROC | Sensibilidade | Especificidade | VPP |
-|---|---|---|---|---|---|
-| qSOFA (≥ 2) | 0,099 (0,092–0,110) | 0,536 (0,507–0,564) | 0,511 (0,460–0,562) | 0,550 (0,534–0,566) | 0,100 (0,090–0,110) |
-| SOFA (≥ 2) | 0,161 (0,140–0,189) | 0,659 (0,629–0,687) | 0,859 (0,822–0,895) | 0,303 (0,288–0,318) | 0,108 (0,103–0,112) |
-| SIRS (≥ 2) | 0,107 (0,099–0,118) | 0,575 (0,545–0,604) | 0,867 (0,831–0,901) | 0,203 (0,191–0,216) | 0,096 (0,093–0,100) |
-| NEWS2 (≥ 5) | 0,113 (0,102–0,131) | 0,565 (0,534–0,597) | 0,929 (0,901–0,955) | 0,109 (0,099–0,119) | 0,093 (0,090–0,095) |
+![Alarmes falsos dos escores e dos modelos na mesma sensibilidade](figuras/alarmes_falsos.png)
 
-Nas medidas sem limiar, cada paciente entra com o maior escore das 48 horas. Fonte: elaboração própria; saída do caderno (seção 3.2.8).
-
-Um escore e um modelo só podem ser comparados de forma justa se encontrarem a mesma quantidade de pacientes com HOS. Por isso, para cada escore, cada XGBoost recebeu um limiar escolhido no treino que alcança pelo menos a sensibilidade do escore. Com a sensibilidade igualada, vence quem dá menos alarmes falsos, isto é, alertas em pacientes que não tiveram HOS.
-
-Na mesma sensibilidade, os dois XGBoost deram menos alarmes falsos que cada escore, como mostra a Tabela 11. No SOFA, por exemplo, o escore deu 2.519 alarmes falsos, e o combinado, 1.680, cerca de 840 a menos. Mesmo assim, em todos os casos, a maior parte dos alertas continua falsa.
-
-Tabela 11 — Alarmes falsos na mesma sensibilidade, no teste, com 3.968 pacientes, dos quais 354 com HOS e 3.614 sem HOS.
-
-| Escore | Alarme (limiar) | Sensibilidade | Alarmes falsos | Diferença em relação ao escore |
-|---|---|---|---|---|
-| qSOFA | qSOFA (≥ 2) | 0,511 (0,460–0,562) | 1.627 (1.569 a 1.685) | — |
-| | XGBoost só estruturado (0,1091) | 0,559 (0,506–0,610) | 796 (747 a 845) | −831 (−901 a −762) |
-| | XGBoost combinado (0,0806) | 0,537 (0,486–0,588) | 604 (560 a 649) | −1.023 (−1.092 a −953) |
-| SOFA | SOFA (≥ 2) | 0,859 (0,822–0,895) | 2.519 (2.466 a 2.572) | — |
-| | XGBoost só estruturado (0,0601) | 0,794 (0,751–0,836) | 1.803 (1.745 a 1.863) | −716 (−777 a −652) |
-| | XGBoost combinado (0,0315) | 0,816 (0,777–0,856) | 1.680 (1.623 a 1.738) | −839 (−907 a −769) |
-| SIRS | SIRS (≥ 2) | 0,867 (0,831–0,901) | 2.879 (2.832 a 2.925) | — |
-| | XGBoost só estruturado (0,0483) | 0,862 (0,825–0,895) | 2.260 (2.203 a 2.317) | −619 (−684 a −553) |
-| | XGBoost combinado (0,0242) | 0,887 (0,853–0,918) | 2.094 (2.038 a 2.152) | −785 (−852 a −715) |
-| NEWS2 | NEWS2 (≥ 5) | 0,929 (0,901–0,955) | 3.221 (3.184 a 3.258) | — |
-| | XGBoost só estruturado (0,0360) | 0,946 (0,921–0,969) | 2.750 (2.701 a 2.800) | −471 (−525 a −416) |
-| | XGBoost combinado (0,0164) | 0,955 (0,932–0,975) | 2.666 (2.615 a 2.717) | −555 (−614 a −497) |
-
-Diferença negativa: o modelo deu menos alarmes falsos que o escore. A sensibilidade no teste difere um pouco entre o escore e os modelos, porque o limiar veio do treino. Fonte: elaboração própria; saída do caderno (seção 3.2.8).
+Figura 10 — Alarmes falsos no teste, entre os 3.614 pacientes sem HOS, para cada escore clínico e para os dois XGBoost na mesma sensibilidade do escore. Cada grupo de barras é um escore; abaixo do nome está a sensibilidade que o escore alcançou no teste. Como ler: em cada grupo, há uma barra para o escore, uma para o só estruturado e uma para o combinado; barra mais baixa é melhor, e o traço sobre a barra é o IC 95%. O que concluir: em todos os escores, os dois XGBoost deram menos alarmes falsos, com o intervalo da diferença inteiro abaixo de zero. No SOFA, o escore deu 2.519 alarmes falsos, e o combinado, 1.680. Mesmo assim, em todos os casos, a maior parte dos alertas continua falsa. A sensibilidade no teste difere um pouco entre o escore e os modelos, porque o limiar veio do treino. Fonte: elaboração própria; saída do caderno (seções 3.2.8 e 3.4).
 
 Esse resultado não mostra que os modelos sejam melhores que os escores na prática. Os escores foram feitos para outros usos, como reconhecer a piora clínica em geral, e não para prever a HOS 48 horas depois da admissão. Aqui eles foram calculados a partir dos registros da base, e não à beira do leito. Alguns sinais faltaram muito, como os bastões, um tipo de glóbulo branco jovem usado no SIRS, sem medida em 96,4% dos pacientes do teste (seção 3.2.3). O SOFA também tem uma vantagem própria, porque o rótulo do estudo é feito com a subida do próprio SOFA.
 
 ### Análises descritivas e exploratórias
 
-Estas análises ajudam a entender o resultado, mas não decidem a hipótese. A Tabela 12 reúne as diferenças de AUPRC.
+Estas análises ajudam a entender o resultado, mas não decidem a hipótese. A Figura 11 reúne todas as diferenças de AUPRC do estudo.
 
-Tabela 12 — Diferenças de AUPRC no teste. Valores acima de zero favorecem o primeiro modelo da comparação.
+![Diferenças de AUPRC com o IC 95%](figuras/diferencas_auprc.png)
 
-| Comparação | Diferença | IC 95% | Tipo |
-|---|---|---|---|
-| Combinado menos só estruturado, o $\delta$ da QP1 | 0,0542 | 0,0149–0,0935 | Confirmatória |
-| Combinado com mascaramento menos só estruturado, $\delta_{masc}$ | 0,0515 | 0,0123–0,0919 | Descritiva |
-| $\delta$ só com quem entrou na UTI até 24 h depois da admissão, $\Delta t \le 24$ h, em 3.624 pacientes do teste, 305 com HOS | 0,0617 | 0,0172–0,1062 | Sensibilidade |
-| Ajuste fino A menos combinado, $\delta_{ft}$ | −0,0668 | −0,1050 a −0,0283 | Exploratória |
-| Ajuste fino A menos só estruturado | −0,0126 | −0,0302 a 0,0045 | Exploratória |
-| Ajuste fino B1 menos combinado, $\delta_{ft}$ | −0,0552 | −0,0925 a −0,0172 | Exploratória |
-| Ajuste fino B1 menos só estruturado | −0,0010 | −0,0116 a 0,0106 | Exploratória |
+Figura 11 — Diferenças de AUPRC no teste, com o IC 95%. Cada linha compara dois modelos; acima de zero, o primeiro foi melhor. A cor diz o tipo da análise: a confirmatória é a QP1, testada com hipótese; as outras são descritivas, de sensibilidade ou exploratórias, sem valor-p. Como ler: o ponto é a diferença, e o traço, o IC 95%; quando o traço não cruza a linha tracejada do zero, o intervalo não inclui a ausência de diferença. O que concluir: as três primeiras linhas ficam à direita do zero, e as do ajuste fino contra o combinado ficam à esquerda. Fonte: elaboração própria; saída do caderno (seções 3.2.4, 3.2.7, 3.3.15 e 3.4).
 
-Fonte: elaboração própria; saída do caderno (seções 3.2.4, 3.2.7 e 3.3.15).
+- Os nomes de antibiótico e de cultura nas notas poderiam entregar o rótulo, que depende deles. No mascaramento, essas palavras foram escondidas, e o ganho quase não mudou: a diferença foi de 0,0515 (IC 95%: 0,0123–0,0919), contra 0,0542 sem o mascaramento. Ele não vem só dessas palavras.
+- Os pacientes que passaram mais tempo fora da UTI antes de entrar nela podem ter notas diferentes. Na análise de sensibilidade, que repete a comparação só com os 3.624 pacientes do teste que entraram na UTI até 24 h depois da admissão, 305 com HOS, o ganho continuou: 0,0617 (IC 95%: 0,0172–0,1062).
+- Com o ajuste fino, as duas variantes ficaram abaixo do combinado sem ajuste: −0,0668 (IC 95%: −0,1050 a −0,0283) na variante A e −0,0552 (IC 95%: −0,0925 a −0,0172) na B1. A B1 ficou praticamente igual ao só estruturado, com diferença de −0,0010 (IC 95%: −0,0116 a 0,0106).
 
-- Os nomes de antibiótico e de cultura nas notas poderiam entregar o rótulo, que depende deles. No mascaramento, essas palavras foram escondidas, e o ganho quase não mudou. Ele não vem só dessas palavras.
-- Só com os pacientes que entraram na UTI até 24 h depois da admissão, o ganho continuou.
-- Com o ajuste fino, as duas variantes ficaram abaixo do combinado sem ajuste. A B1 ficou praticamente igual ao só estruturado.
-
-Duas medidas mostram o que pesa em cada modelo. O SHAP mede quanto cada entrada empurra a previsão para cima ou para baixo (Figura 9, seção 3.3.3). A permutação mede quanto a AUPRC cai quando uma entrada é embaralhada (Figura 10, seção 3.3.4). Nas duas, o texto foi de longe a entrada mais importante do combinado. O SHAP médio do texto foi de 1,128, contra 0,188 da PaO₂, e embaralhar o texto derrubou a AUPRC em 0,143, contra 0,018 da PaO₂. Isso descreve o modelo, e não a causa da doença.
+Duas medidas mostram o que pesa em cada modelo. O SHAP (LUNDBERG; LEE, 2017) mede quanto cada entrada empurra a previsão de um paciente para cima ou para baixo, e a média do seu tamanho entre os pacientes dá a importância da entrada (Figura 12). A permutação embaralha uma entrada entre os pacientes, o que destrói a informação dela, e mede quanto a AUPRC cai (Figura 13). As duas descrevem o modelo, e não a causa da doença.
 
 ![Importância pelo SHAP](figuras/shap_barras.png)
 
-Figura 9 — Importância de cada entrada pelo SHAP no teste, nos dois XGBoost e na regressão logística. Barra maior, mais peso na previsão. Fonte: elaboração própria; saída do caderno (seção 3.3.3).
+Figura 12 — Importância de cada entrada pelo SHAP no teste, nos dois XGBoost e na regressão logística. Os nomes vêm do código, em inglês: `pao2` é a PaO₂; `urineoutput_24h_min`, o menor débito urinário em 24 h; `bilirubin_max`, a maior bilirrubina; `fio2`, a FiO₂; `mech_vent`, a ventilação mecânica; `gcs_min`, o menor Glasgow; `creatinine_max`, a maior creatinina; `age_years`, a idade; `platelet_min`, as menores plaquetas; `meanbp_min`, a menor pressão arterial média; os quatro nomes terminados em `_max` com nome de remédio, as maiores doses; e `is_male`, o sexo masculino. No combinado, os 768 números do texto foram somados numa só barra. Como ler: barra maior, mais peso na previsão. O que concluir: no combinado, o texto pesou mais que todas as variáveis juntas; o SHAP médio do texto foi de 1,128, contra 0,188 da PaO₂. Sem o texto, as variáveis mais importantes foram as de respiração, rim e fígado. Fonte: elaboração própria; saída do caderno (seção 3.3.3).
 
 ![Importância por permutação](figuras/permutacao.png)
 
-Figura 10 — Queda da AUPRC no teste ao embaralhar cada entrada, em média de 5 repetições, nos dois XGBoost. Barra maior, mais peso. Fonte: elaboração própria; saída do caderno (seção 3.3.4).
+Figura 13 — Queda da AUPRC no teste ao embaralhar cada entrada, em média de 5 repetições, nos dois XGBoost. Como ler: barra maior quer dizer que o modelo perde mais quando aquela entrada é estragada. O que concluir: embaralhar o texto derrubou a AUPRC do combinado em 0,143, contra 0,018 da PaO₂, a confirmação, por outro método, de que o texto é a entrada que mais pesa. Fonte: elaboração própria; saída do caderno (seção 3.3.4).
 
 Na QP2, os dois XGBoost discordaram em 1.060 dos 3.968 pacientes do teste, ou seja, um deu alerta e o outro não. Em 30 desses casos, sorteados, a nota que mais mudou a predição foi classificada por regras de palavras, sem ninguém ler o texto (seções 3.3.6 a 3.3.8). Quando o texto acertou, apareceram mais a informação clínica fora das variáveis estruturadas (< 10) e a suspeita clínica documentada (< 10). Quando o texto errou, predominou a suspeita não confirmada, com a contagem omitida (complemento < 10). Para proteger os pacientes, contagens de 1 a 9 aparecem como "< 10", e uma contagem que permitiria deduzir outra abaixo de 10 também é omitida.
 
@@ -435,106 +380,71 @@ Para ver quais palavras do texto mais pesaram nessas discordâncias, o SHAP foi 
 
 As 1.060 discordâncias se dividem em duas direções. Em "texto corrige", o combinado acertou e o só estruturado errou. Em "texto introduz erro", foi o contrário. Têm nota decisiva 616 pacientes em "texto corrige" e 420 em "texto introduz erro". Os outros 24, de "texto introduz erro", não têm e ficaram fora (seção 3.3.17). Para proteger os pacientes, só entram termos presentes em pelo menos 10 pacientes da direção, e nenhum trecho de nota é mostrado.
 
-A Figura 11 mostra os 15 termos de maior peso em cada sentido, e as Tabelas 13 e 14, os 5 primeiros, com a tradução. Nenhum desses 20 termos de cada tabela corresponde a uma das 15 variáveis estruturadas.
+A Figura 14 mostra os 15 termos de maior peso em cada sentido. Quase todos são termos que as 15 variáveis estruturadas não cobrem; os que cobrem têm contorno preto.
 
 ![SHAP por palavra nas discordâncias do teste](figuras/shap_palavras.png)
 
-Figura 11 — Palavras e expressões da nota decisiva com maior SHAP médio, nas discordâncias do teste, por direção. Vermelho empurra para a HOS, e azul, contra. Entre parênteses, o número de pacientes. Contorno preto marca o termo que corresponde a uma variável estruturada. Fonte: elaboração própria; saída do caderno (seção 3.3.18).
+Figura 14 — Palavras e expressões da nota decisiva com maior SHAP médio, nas discordâncias do teste. Em cima, "texto corrige"; embaixo, "texto introduz erro"; à esquerda, palavras, e à direita, expressões. Como ler: barra vermelha empurra a previsão para a HOS, e azul, contra; o comprimento é a média do SHAP em log-odds, a escala da soma das árvores, antes da função $\sigma$; entre parênteses, o número de pacientes. O que concluir: muitos termos vêm de laudos de exame, e não de achados clínicos, como explicado abaixo. Fonte: elaboração própria; saída do caderno (seção 3.3.18).
 
-Tabela 13 — "Texto corrige", 616 pacientes: palavras e expressões de maior média, 5 em cada sentido.
+Boa parte desses termos vem do vocabulário de laudos e do formato do documento. Quando o texto corrige, os que mais puxam contra a HOS vêm de laudos de eletrocardiograma, o exame que registra a atividade elétrica do coração: "normal ecg", eletrocardiograma normal, e "normal sinus rhythm", ritmo sinusal normal, o ritmo normal do coração. Quando o texto introduz erro, os que mais puxam para a HOS são expressões de comparação com exames anteriores, comuns em laudos, como "available for comparison", disponível para comparação, e "for comparison", para comparação. Aparecem também termos clínicos, como "tachycardia", taquicardia, o coração acelerado, e "myocardial infarction", infarto do miocárdio.
 
-| Tipo | Termo | Tradução | Média | Pacientes |
-|---|---|---|---|---|
-| Palavra | comparison | comparação | +0,0364 | 68 |
-| Palavra | consider | considerar | +0,0353 | 16 |
-| Palavra | clinical | clínico | +0,0194 | 35 |
-| Palavra | poor | ruim | +0,0183 | 23 |
-| Palavra | correlation | correlação | +0,0181 | 26 |
-| Palavra | ecg | eletrocardiograma | −0,1752 | 39 |
-| Palavra | nonspecific | inespecífico | −0,1636 | 17 |
-| Palavra | diffuse | difuso | −0,0510 | 14 |
-| Palavra | st | ST, um trecho do eletrocardiograma | −0,0462 | 103 |
-| Palavra | abnormalities | anormalidades | −0,0329 | 59 |
-| Expressão | since previous tracing | desde o traçado anterior | +0,0684 | 16 |
-| Expressão | for comparison | para comparação | +0,0597 | 40 |
-| Expressão | monitor resp status | monitorar o estado respiratório | +0,0509 | 10 |
-| Expressão | clinical correlation is | a correlação clínica é | +0,0491 | 23 |
-| Expressão | clinical correlation | correlação clínica | +0,0437 | 25 |
-| Expressão | normal ecg | eletrocardiograma normal | −0,4112 | 15 |
-| Expressão | normal sinus rhythm | ritmo sinusal normal, o ritmo normal do coração | −0,2567 | 10 |
-| Expressão | normal sinus | sinusal normal | −0,1774 | 10 |
-| Expressão | t changes | alterações da onda T do eletrocardiograma | −0,1376 | 10 |
-| Expressão | specific st | ST específico | −0,0831 | 12 |
+O tipo da nota decisiva vai no mesmo sentido, como mostra a Figura 15. Essa contagem foi feita depois de ver os resultados e é só descritiva (seção 3.3.19).
 
-Média do SHAP em log-odds do modelo combinado, a escala da soma das árvores, antes da função $\sigma$ da [Formalização matemática](#formalização-matemática). Positivo empurra para a HOS, e negativo, contra. Fonte: elaboração própria; saída do caderno (seção 3.3.18).
+![Tipo da nota decisiva por direção](figuras/tipo_nota_decisiva.png)
 
-Tabela 14 — "Texto introduz erro", 420 pacientes: palavras e expressões de maior média, 5 em cada sentido.
-
-| Tipo | Termo | Tradução | Média | Pacientes |
-|---|---|---|---|---|
-| Palavra | tachycardia | taquicardia, o coração acelerado | +0,0588 | 21 |
-| Palavra | addendum | adendo | +0,0568 | 10 |
-| Palavra | tracing | traçado do exame | +0,0485 | 57 |
-| Palavra | ventricular | ventricular | +0,0465 | 46 |
-| Palavra | intraventricular | intraventricular | +0,0427 | 12 |
-| Palavra | artifact | artefato, uma interferência no exame | −0,0340 | 11 |
-| Palavra | st | ST, um trecho do eletrocardiograma | −0,0258 | 36 |
-| Palavra | followup | acompanhamento | −0,0177 | 10 |
-| Palavra | cabg | sigla da cirurgia de ponte de safena | −0,0177 | 13 |
-| Palavra | abnormality | anormalidade | −0,0093 | 19 |
-| Expressão | available for comparison | disponível para comparação | +0,0995 | 27 |
-| Expressão | tracing available for | traçado disponível para | +0,0822 | 21 |
-| Expressão | for comparison | para comparação | +0,0767 | 36 |
-| Expressão | sinus tachycardia | taquicardia sinusal | +0,0710 | 15 |
-| Expressão | myocardial infarction | infarto do miocárdio | +0,0685 | 13 |
-| Expressão | st segment | segmento ST | −0,0522 | 10 |
-| Expressão | no previous | nenhum anterior | −0,0224 | 28 |
-| Expressão | t wave changes | alterações da onda T | −0,0197 | 14 |
-| Expressão | wave changes | alterações da onda | −0,0101 | 14 |
-| Expressão | no pneumothorax | sem pneumotórax, sem ar fora do pulmão | −0,0063 | 18 |
-
-Média do SHAP em log-odds do modelo combinado. Fonte: elaboração própria; saída do caderno (seção 3.3.18).
-
-Boa parte desses termos vem do vocabulário de laudos e do formato do documento, e não de achados clínicos. Quando o texto corrige, os termos que mais puxam contra a HOS vêm de laudos de eletrocardiograma, como "normal ecg". Quando o texto introduz erro, os que mais puxam para a HOS são expressões de comparação com exames anteriores, como "available for comparison", comuns em laudos.
-
-O tipo da nota decisiva vai no mesmo sentido, como mostra a Tabela 15. O laudo de radiologia foi a nota decisiva em 43,1% dos casos em que o texto introduz erro, contra 8,4% dos casos em que corrige (seção 3.3.19). Essa contagem foi feita depois de ver os resultados e é só descritiva.
-
-Tabela 15 — Tipo da nota decisiva, por direção da discordância, só nos pacientes com nota decisiva.
-
-| Tipo de nota no MIMIC-III | Texto corrige (616) | % | Texto introduz erro (420) | % |
-|---|---|---|---|---|
-| *Radiology*, laudo de radiologia | 52 | 8,4% | 181 | 43,1% |
-| *Nursing/other*, enfermagem e outras | 255 | 41,4% | 120 | 28,6% |
-| *ECG*, laudo de eletrocardiograma | 146 | 23,7% | 62 | 14,8% |
-| *Echo*, laudo de ecocardiograma | 93 | 15,1% | 20 | 4,8% |
-| *Nursing*, enfermagem | 52 | 8,4% | 23 | 5,5% |
-| *Physician*, nota médica | omitido (complemento < 10) | — | omitido (complemento < 10) | — |
-| outras | < 10 | — | < 10 | — |
-
-Tipos com menos de 10 notas em alguma direção foram juntados em "outras". Fonte: elaboração própria; saída do caderno (seção 3.3.19).
+Figura 15 — Tipo da nota decisiva, por direção da discordância, só nos pacientes com nota decisiva. Os tipos são os do MIMIC-III, em inglês: *Nursing/other*, enfermagem e outras; *Radiology*, laudo de radiologia, como raio-X e tomografia; *ECG*, laudo de eletrocardiograma; *Echo*, laudo de ecocardiograma, o ultrassom do coração; *Nursing*, enfermagem; e *Physician*, nota médica. Como ler: em cada tipo, uma barra é a porcentagem entre os 616 pacientes de "texto corrige", e a outra, entre os 420 de "texto introduz erro". Tipos com contagem de 1 a 9, ou que permitiriam deduzi-la, aparecem como omitidos. O que concluir: o laudo de radiologia foi a nota decisiva em 43,1% dos casos em que o texto introduz erro, contra 8,4% dos casos em que corrige. Nos casos em que corrige, os laudos de eletrocardiograma e de ecocardiograma somam 38,8%. Fonte: elaboração própria; saída do caderno (seção 3.3.19).
 
 Juntos, os dois resultados sugerem que o texto pesa mais pelo tipo de nota do que pelo conteúdo clínico. Uma explicação possível, não testada, é que a presença de um laudo na janela diga ao modelo que um exame foi pedido, mais do que o que o laudo encontrou. As palavras descrevem o que o modelo aprendeu, e não sinais clínicos da HOS.
 
 ### Interpretação
 
-Na AUROC, a medida mais usada nos outros estudos com notas, o ganho foi de 0,729 para 0,767. Isso vai na mesma direção de AMROLLAHI et al. (2020) e de WANG et al. (2022) e difere de QIN et al. (2021), em que o ClinicalBERT sem ajuste fino não trouxe ganho claro. A comparação não é direta, porque esses estudos preveem hora a hora a partir da entrada na UTI, com outros desfechos.
+Nesta coorte, as notas clínicas acrescentaram informação aos dados estruturados na predição de HOS. O ganho é positivo, mas o intervalo é largo, e o seu tamanho real pode ser pequeno ou moderado. O resultado vale para uma base, um hospital e dados de pacientes que já passaram pelo hospital. Nada aqui avalia o efeito do modelo no cuidado.
 
-A sensibilidade da B1 no teste, 0,791, ficou um pouco abaixo de 0,80. Isso é esperado, porque o limiar foi escolhido no treino e não foi recalculado no teste.
+A importância prática não foi julgada contra um corte, porque a literatura revisada não traz uma diferença mínima relevante em AUPRC. No limiar escolhido, com cerca de 80% dos pacientes com HOS encontrados nos dois modelos, o combinado deu 1.578 alarmes falsos, contra 1.742 do só estruturado, e o VPP passou de 0,139 para 0,155. Uma diferença estatística não é o mesmo que uma diferença que importe para o paciente.
+
+Os outros estudos com notas e dados estruturados usam a AUROC como medida principal. Por isso, a comparação usa a AUROC deste estudo, que subiu de 0,729 para 0,767.
+
+- O ganho vai na mesma direção do relatado por AMROLLAHI et al. (2020), com AUROC de 0,81 para 0,84, e por WANG et al. (2022), no MIMIC-III, de 0,827 para 0,902 com 12 h e de 0,846 para 0,928 com 36 h.
+- Difere de QIN et al. (2021) na configuração mais próxima da deste estudo. Lá, os números do ClinicalBERT sem ajuste fino tiveram AUROC de 86,24 e 86,51, numa escala de 0 a 100, contra 86,42 do modelo só com números, e o ganho só apareceu com ajuste fino, de 86,42 para 89,31.
+- Na explicabilidade, QIN et al. (2021) encontraram o texto em terceiro lugar na importância pelo SHAP; aqui, ele ficou em primeiro.
+
+A comparação não é direta. Os outros estudos fazem predições hora a hora a partir da entrada na UTI, com horizontes de poucas horas, ou usam outra definição de sepse. Este estudo faz uma única predição ao fim das primeiras 48 horas da internação, para a HOS, com horizonte variável por paciente, e usa a AUPRC como medida principal.
+
+A sensibilidade da variante B1 no teste, 0,791, ficou um pouco abaixo de 0,80. Isso é esperado, porque o limiar foi escolhido no treino e não foi recalculado no teste.
+
+Os resultados não permitem concluir:
+
+- que o desempenho se mantenha em outro hospital, em outro período ou com outro jeito de escrever as notas;
+- que o uso do modelo melhore o cuidado ou os desfechos dos pacientes;
+- que haja relação de causa entre as variáveis, ou o texto, e a HOS, porque o SHAP e a permutação descrevem o modelo, e não o paciente;
+- que as notas tenham esse valor com qualquer forma de representá-las, porque o resultado vale para o ClinicalBERT com médias usado aqui;
+- que os modelos sejam melhores que os escores na prática clínica, porque os escores foram feitos para outros usos e calculados a partir dos registros;
+- que a radiologia piore o modelo, porque nenhum modelo sem radiologia foi treinado;
+- que as palavras da Figura 14 sejam sinais clínicos da HOS;
+- por que o SOFA ficou acima dos outros três escores, já que o rótulo é construído com a subida do próprio SOFA, uma ligação que os outros escores não têm.
 
 ### Ameaças à validade e limitações
 
-Ameaças à validade são os motivos pelos quais um resultado pode estar errado ou não valer em outro lugar. A Tabela 16 as separa em quatro tipos. As de conclusão vêm da estatística. As de construto aparecem quando o que foi medido pode não ser exatamente o que se queria medir. As internas surgem quando outra causa pode explicar o resultado. As externas indicam que o resultado pode não valer fora deste estudo.
+Ameaças à validade são os motivos pelos quais um resultado pode estar errado ou não valer em outro lugar. A Tabela 7 as separa em quatro tipos. As de conclusão vêm da estatística. As de construto aparecem quando o que foi medido pode não ser exatamente o que se queria medir. As internas surgem quando outra causa pode explicar o resultado. As externas indicam que o resultado pode não valer fora deste estudo.
 
-Tabela 16 — Ameaças à validade.
+Tabela 7 — Ameaças à validade.
 
 | Validade | Ameaça |
 |---|---|
 | Conclusão | Com 354 pacientes com HOS no teste, o ganho foi detectado, mas o seu tamanho é impreciso. O IC não cobre a variação que outra divisão entre treino e teste traria |
 | Construto | O rótulo aproxima a sepse a partir do prontuário. A remoção de "sepsis", "septic" e dos nomes de antibiótico e cultura não pegou as abreviações. O resultado vale para o ClinicalBERT com médias e para o ajuste fino testado. As categorias da QP2 vêm de palavras, sem leitura humana. Os escores clínicos foram calculados a partir dos registros, e não à beira do leito, e podem ficar diferentes do que a equipe calcularia. O SHAP por palavra mostra associações aprendidas pelo modelo, só na nota decisiva, e não causas clínicas |
 | Interna | O ClinicalBERT viu no pré-treino as notas dos pacientes do teste, sem os rótulos (ALSENTZER et al., 2019). O código não foi revisado por outra pessoa |
-| Externa | Um só hospital, de 2001 a 2012, só com validação interna. O resultado pode não valer em outro hospital ou época. As notas vêm de um único hospital acadêmico, com o seu jeito de documentar. Na prática, as notas podem faltar, vir incompletas ou ser escritas de outro jeito, e o ganho do texto e as palavras que mais pesam podem não se repetir. Se o peso do texto depende do tipo de nota, como sugerem as Tabelas 13 a 15, isso vale ainda mais |
+| Externa | Um só hospital, de 2001 a 2012, só com validação interna. O resultado pode não valer em outro hospital ou época. As notas vêm de um único hospital acadêmico, com o seu jeito de documentar. Na prática, as notas podem faltar, vir incompletas ou ser escritas de outro jeito, e o ganho do texto e as palavras que mais pesam podem não se repetir. Se o peso do texto depende do tipo de nota, como sugerem as Figuras 14 e 15, isso vale ainda mais |
 
 Fonte: elaboração própria.
+
+Na conclusão estatística, o ponto principal é o tamanho do ganho. A diferença de 0,0542 é a melhor estimativa, mas o intervalo vai de 0,0149 a 0,0935, e o ganho real pode estar perto de qualquer um dos extremos. O *bootstrap* sorteia de novo os pacientes do teste, mas não refaz o treino. Por isso, o intervalo não mostra quanto o resultado mudaria se os pacientes tivessem caído de outro jeito entre o treino e o teste.
+
+No construto, a pergunta é se o que foi medido é mesmo o que se queria medir. O rótulo não é um diagnóstico dado por um médico, e sim uma regra aplicada aos registros, que pode marcar como HOS quem não teve sepse ou deixar de marcar quem teve. A limpeza do texto removeu os termos de uma lista, e uma abreviação de antibiótico fora dela, por exemplo, pode ter passado e dado uma pista do rótulo ao modelo. O mascaramento, que quase não mudou o ganho, reduz essa preocupação, mas não a elimina.
+
+Na validade interna, a pergunta é se outra coisa, que não as notas, explica o ganho. O ClinicalBERT aprendeu a linguagem clínica lendo notas do próprio MIMIC-III, inclusive as dos pacientes do teste, antes deste estudo. Ele não viu quem teve HOS, mas já conhecia aqueles textos, o que pode ter dado uma pequena vantagem ao combinado. Um erro no código poderia mudar os números, e nenhuma outra pessoa o revisou; os testes automáticos do caderno reduzem, mas não eliminam, esse risco.
+
+Na validade externa, a pergunta é se o resultado vale fora daqui. Todos os pacientes vêm de um só hospital, de 2001 a 2012, e o modelo nunca foi testado em outro lugar. O jeito de escrever as notas, os tipos de nota e os exames pedidos mudam de hospital para hospital e com o tempo. Se o texto pesa pelo tipo de nota, como sugerem as Figuras 14 e 15, um hospital com outra rotina de laudos pode ver um ganho diferente.
 
 ## Conclusão
 
@@ -606,9 +516,9 @@ Os scripts só leem o schema `mimiciii`, com os dados do MIMIC-III v1.4, e grava
 
 ### 3. Execução do caderno
 
-No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 17 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 132 h de máquina, de 5 a 6 dias, para uma execução desde o início.
+No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 8 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 132 h de máquina, de 5 a 6 dias, para uma execução desde o início.
 
-Tabela 17 — Tempos de máquina medidos por etapa.
+Tabela 8 — Tempos de máquina medidos por etapa.
 
 | Etapa | Tempo |
 |---|---|
