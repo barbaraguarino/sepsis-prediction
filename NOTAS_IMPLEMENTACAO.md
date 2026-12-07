@@ -461,3 +461,27 @@ Achado da pré-conferência da 7.6. Na tabela direção × 'confirma' da QP2, "t
 - **Por quê.** Muitos termos da 3.3.18 parecem vir do tipo de nota (por exemplo, laudos de eletrocardiograma), e não de um achado clínico. Decisão da autora em 07/12/2026, aprovada com o gerente; é desvio na Operação, por ter vindo depois dos resultados.
 - **Regras.** Categoria do NOTEEVENTS sem os espaços do fim. A categoria vai para "outras" se tiver menos de 10 notas em alguma direção (regra fixada antes de olhar as contagens). Regra do < 10 com o complemento (`group_counts`) dentro de cada direção, cujo total já aparece na 3.3.17; o percentual dentro da direção só aparece onde a contagem aparece.
 - **Execução.** A primeira tentativa parou por um erro na ordenação da tabela, depois da conferência dos totais e antes de mostrar as contagens; a segunda rodou inteira. As duas leem o teste gravado.
+
+## 07/12/2026: README com os resultados da Fase B e reescrito para leigo (FB5.1 e FB5.2)
+
+- O que mudou: o `README.md`, a figura nova `figuras/shap_palavras.png` e as figuras atualizadas `figuras/curvas_pr_roc.png` e `figuras/auprc_teste.png`. Seções obrigatórias com os mesmos nomes e a mesma ordem; cada seção reescrita para um leigo em computação e em medicina e aprovada pela autora uma a uma. Nenhum número, regra ou citação antiga mudou. O caderno não foi executado e o teste não foi lido: nenhum uso do teste.
+- Seções novas (FB5.1): lacuna pela busca sistemática (Motivação); "Escores clínicos usados nos hospitais" (Avaliação, Tabelas 10 e 11, depois da Figura 8); SHAP por palavra e tipo da nota decisiva (Análises descritivas e exploratórias, Figura 11 e Tabelas 13 a 15); limitação das notas e do SHAP por palavra (Tabela 16, linhas Construto e Externa); dois itens na Conclusão e um trabalho futuro. Saiu o parágrafo dos desvios do plano (sem histórico do plano no texto público). As tabelas antigas 10, 11 e 12 passaram a 12, 16 e 17.
+- qSOFA antigo: saiu das Tabelas 3, 8 e 9 e da Figura 6, como nas saídas da `dev` desde 06/12/2026; na Tabela 3, a linha passou a ser a dos quatro escores clínicos (3.2.8).
+- Origem dos números novos (README → documento e saída do caderno na `dev`, commit `3b58422`; posições de célula contadas a partir de 1):
+  - Busca sistemática (06/12/2026; 3 bases; 2016 a 2026; 386 registros; 11 incluídos; 35 buscados no texto completo, 17 não recuperados) → Protocolo da Busca Sistemática, §10 a §13. Sem saída do caderno.
+  - Tabela 10 (AUPRC, AUROC, sensibilidade, especificidade e VPP dos quatro escores) → Análise, Tabela 21.7; caderno, 3.2.8 (260ª célula).
+  - Tabela 11 (sensibilidade, alarmes falsos e diferença na mesma sensibilidade; limiares 0,1091 a 0,0164) e "cerca de 840 a menos" → Análise, Tabelas 21.8 e 21.9 e §24; caderno, 3.2.8 (260ª célula).
+  - Bastões sem medida em 96,4% do teste → Análise, Tabela 21.6; caderno, 3.2.3 (241ª célula).
+  - Prevalência no teste de 8,92% (frase dos escores e linha da Figura 6) → já estava no README (Tabela 6); caderno, 2.3.10.
+  - 616, 420 e 24 pacientes da nota decisiva → Análise §23; caderno, 3.3.17 (348ª célula).
+  - Tabelas 13 e 14 (termos, médias e pacientes) e Figura 11 → Análise, Tabelas 23.1 e 23.2; caderno, 3.3.18 (352ª célula, PNG copiado da saída gravada, sem executar).
+  - Tabela 15 e 43,1% contra 8,4% → Análise, Tabela 23.3; caderno, 3.3.19 (356ª célula).
+  - Figura 7: PNG copiado da saída gravada da 3.2.5 (253ª célula), sem o qSOFA antigo.
+  - Figura 6: redesenhada com o matplotlib a partir dos números das Tabelas 8 e 10 do próprio README, lidos do arquivo e não digitados (script local fora do Git).
+  - Valores do método, não resultados: cortes dos escores (Planejamento §13 e §14); 0,5 da função logística (definição).
+- Traduções das Tabelas 13 e 14: dicionário comum da medicina, sem revisão de um clínico; aprovadas pela autora.
+- Prova por script, sem executar o caderno: todo número do README está no README anterior, na Análise ou no Protocolo, salvo o 0,5 da definição; todo número novo aparece nas saídas gravadas; blocos de comando idênticos; nenhuma citação fora da lista congelada (entraram LUNDBERG; LEE, 2017, PAGE et al., 2021, e ROYAL COLLEGE OF PHYSICIANS, 2017, já na lista); toda citação está nas Referências; imagens e âncoras existem; nenhum parágrafo começa em negrito ou itálico; nenhuma citação à documentação de trabalho no texto.
+- Pendências para a FB5.3 (depois da execução final da FB4.4):
+  - A Figura 7 tem "(A-125)" e "(§14)" dentro da imagem, como a versão entregue; tirar de novo a imagem da saída da 3.2.5 depois que o caderno perder essas marcas. Conferir também a Figura 11 e as demais figuras tiradas de saídas.
+  - "Como reproduzir" ainda cita o *commit* `e08b565` como o último que gravou saídas e a execução completa de 03/12/2026; depois da FB4.4, trocar pelo *commit* e pela execução novos. A Tabela 17 (tempos) não tem o SHAP por palavra (7 h 46 min, 7,6 h de GPU) nem os escores.
+  - As posições de célula acima mudam se o caderno ganhar ou perder células na FB4.
