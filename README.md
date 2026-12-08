@@ -1,6 +1,6 @@
 # Notas clínicas na predição de sepse de início hospitalar no MIMIC-III
 
-Feito com [Python 3.14.4](https://www.python.org/), [Jupyter](https://jupyter.org/), [PostgreSQL 18.6](https://www.postgresql.org/), [XGBoost](https://xgboost.readthedocs.io/), [ClinicalBERT](https://huggingface.co/emilyalsentzer/Bio_ClinicalBERT) e [PyTorch](https://pytorch.org/), sobre o [MIMIC-III 1.4](https://physionet.org/content/mimiciii/1.4/). Código sob a [licença MIT](LICENSE).
+[![Python 3.14.4](figuras/selos/python.svg)](https://www.python.org/) [![Jupyter](figuras/selos/jupyter.svg)](https://jupyter.org/) [![PostgreSQL 18.6](figuras/selos/postgresql.svg)](https://www.postgresql.org/) [![XGBoost](figuras/selos/xgboost.svg)](https://xgboost.readthedocs.io/) [![ClinicalBERT](figuras/selos/clinicalbert.svg)](https://huggingface.co/emilyalsentzer/Bio_ClinicalBERT) [![PyTorch](figuras/selos/pytorch.svg)](https://pytorch.org/) [![MIMIC-III 1.4](figuras/selos/mimic.svg)](https://physionet.org/content/mimiciii/1.4/) [![Licença MIT](figuras/selos/licenca.svg)](LICENSE)
 
 ## 1. Introdução
 
