@@ -332,13 +332,13 @@ O limiar é uma escolha, e a Figura 8 mostra que a vantagem não depende dela. N
 
 <sub>Figura 8. Curvas de precisão–revocação e ROC no teste, com o limiar escolhido marcado. Fonte: elaboração própria; saída do caderno (seção 3.2.5).</sub>
 
-Por fim, a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida como risco. Na diagonal tracejada, o risco previsto bate com o observado. Os modelos acompanham a diagonal até cerca de 0,3.
+Por fim, a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida como risco. Na diagonal tracejada, o risco previsto bate com o observado. Até cerca de 0,3, os modelos ficam perto da diagonal, e o combinado passa um pouco acima dela, isto é, a HOS ocorreu um pouco mais do que o previsto.
 
 ![Curvas de calibração](figuras/calibracao.png)
 
 <sub>Figura 9. Calibração no teste: probabilidade prevista contra frequência observada de HOS. Fonte: elaboração própria; saída do caderno (seção 3.2.6).</sub>
 
-Acima de 0,3, as curvas ficam abaixo da diagonal, principalmente a do só estruturado: nas previsões de risco alto, a HOS ocorreu menos do que o previsto. O *Brier Score* ficou entre 0,075 e 0,078 em todos os modelos (Tabela 6).
+Nas probabilidades mais altas, a curva do só estruturado fica claramente abaixo da diagonal, e as do combinado e da regressão logística, um pouco abaixo no fim: nas previsões de risco alto, a HOS ocorreu menos do que o previsto. O *Brier Score* ficou entre 0,075 e 0,078 em todos os modelos (Tabela 6).
 
 ### 6.4 Escores clínicos usados nos hospitais
 
@@ -352,7 +352,7 @@ Os escores separaram mal os pacientes com e sem HOS, como já aparecia na Figura
 
 A AUPRC, porém, não é a forma mais justa de comparar um escore com um modelo, porque o escore tem um corte fixo. A comparação justa exige que os dois encontrem a mesma quantidade de pacientes com HOS, e por isso cada XGBoost recebeu, para cada escore, um limiar escolhido no treino que alcança pelo menos a sensibilidade do escore. Com a sensibilidade igualada, vence quem dá menos alarmes falsos.
 
-Em todos os escores, os dois XGBoost deram menos alarmes falsos, com o intervalo da diferença inteiro abaixo de zero, como mostra a Figura 10. No SOFA, por exemplo, o escore deu 2.519 alarmes falsos entre os 3.614 pacientes sem HOS, e o combinado, 1.680. Mesmo assim, a maior parte dos alertas continua falsa em todos os casos.
+Em todos os escores, os dois XGBoost deram menos alarmes falsos, como mostra a Figura 10, e o intervalo da diferença ficou inteiro abaixo de zero. No SOFA, por exemplo, o escore deu 2.519 alarmes falsos entre os 3.614 pacientes sem HOS, e o combinado, 1.680. Mesmo assim, a maior parte dos alertas continua falsa em todos os casos.
 
 ![Alarmes falsos dos escores e dos modelos na mesma sensibilidade](figuras/alarmes_falsos.png)
 
@@ -364,7 +364,7 @@ Alguns sinais faltaram muito, como os bastões, um tipo de glóbulo branco jovem
 
 ### 6.5 Análises descritivas e exploratórias
 
-Além da QP1, o estudo fez análises que ajudam a entender o resultado sem decidir a hipótese. A Figura 11 reúne todas as diferenças de AUPRC do estudo, com a cor indicando o tipo de análise: a confirmatória é a QP1, testada com hipótese, e as demais são descritivas, de sensibilidade ou exploratórias, sem valor-p.
+Além da QP1, o estudo fez análises que ajudam a entender o resultado sem decidir a hipótese. A Figura 11 reúne as principais diferenças de AUPRC do estudo, com a cor indicando o tipo de análise: a confirmatória é a QP1, testada com hipótese, e as demais são descritivas, de sensibilidade ou exploratórias, sem valor-p.
 
 ![Diferenças de AUPRC com o IC 95%](figuras/diferencas_auprc.png)
 
@@ -402,7 +402,7 @@ O mesmo vale para expressões de 2 ou 3 palavras seguidas, e o resultado de cada
 
 As 1.060 discordâncias se dividem em duas direções: em "texto corrige", o combinado acertou e o só estruturado errou, e em "texto introduz erro", foi o contrário. Têm nota decisiva 616 pacientes em "texto corrige" e 420 em "texto introduz erro"; os outros 24, de "texto introduz erro", não têm e ficaram fora (caderno, seção 3.3.17). Para proteger os pacientes, só entram termos presentes em pelo menos 10 pacientes da direção, e nenhum trecho de nota é mostrado.
 
-A Figura 14 mostra os 15 termos de maior peso em cada sentido, com o número de pacientes entre parênteses. Quase todos são termos que as 15 variáveis estruturadas não cobrem, e os que cobrem têm contorno preto.
+A Figura 14 mostra, em cada direção, as 15 palavras e as 15 expressões de maior peso em cada sentido, com o número de pacientes entre parênteses. Quase todos são termos que as 15 variáveis estruturadas não cobrem, e os que cobrem têm contorno preto.
 
 ![SHAP por palavra nas discordâncias do teste](figuras/shap_palavras.png)
 
@@ -416,7 +416,7 @@ O tipo da nota decisiva aponta no mesmo sentido, numa contagem feita depois de v
 
 ![Tipo da nota decisiva por direção](figuras/tipo_nota_decisiva.png)
 
-<sub>Figura 15. Tipo da nota decisiva por direção da discordância, em porcentagem de cada direção; tipos com contagem de 1 a 9, ou que permitiriam deduzi-la, aparecem como omitidos. Fonte: elaboração própria; saída do caderno (seção 3.3.19).</sub>
+<sub>Figura 15. Tipo da nota decisiva por direção da discordância, em porcentagem de cada direção; tipos com contagem de 1 a 9, ou que permitiriam deduzi-la, aparecem como omitidos. Fonte: elaboração própria; saída do caderno (seções 3.3.19 e 3.4).</sub>
 
 Os tipos da figura são os do MIMIC-III, em inglês: *Nursing/other* é enfermagem e outras, *Radiology* o laudo de radiologia, como raio-X e tomografia, *ECG* o eletrocardiograma, *Echo* o ecocardiograma, *Nursing* a enfermagem e *Physician* a nota médica.
 
