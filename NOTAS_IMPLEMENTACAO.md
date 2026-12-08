@@ -529,3 +529,11 @@ Achado da pré-conferência da 7.6. Na tabela direção × 'confirma' da QP2, "t
 - Figuras: as quatro da 3.4 gravadas pela célula; as Figuras 8 e 9 do README (`curvas_pr_roc.png` e `calibracao.png`) tiradas de novo das saídas (3.2.5 e 3.2.6), agora sem "(A-125)" e "(§14)". As 23 imagens citadas no README existem em `figuras/`.
 - Conferência (FB4.5): nenhum gráfico com um ponto por paciente (as 14 imagens das saídas e as 6 do README olhadas); nenhum identificador nem texto de nota nas saídas; contagens de 1 a 9 só em hiperparâmetros, dobras e sementes, e as categorias pequenas do tipo da nota decisiva omitidas nas duas direções.
 - Pendência: cinco saídas ainda citam o número da tarefa, "(5.10)" em quatro (3.2.2, 3.2.5, 3.2.6 e 3.3.4) e "(5.11)" em uma (3.4). Tirar exige mudar *strings* do código e rodar de novo (outro uso do teste); não feito aqui.
+
+## 07/12/2026: conferência do README contra a execução final (FB5.3)
+
+- Números dos resultados conferidos contra as saídas gravadas do caderno (*commit* dos resultados `02ffd08`) e a Análise v0.8: nenhum número de resultado mudou. Caderno não executado; nenhum uso do teste.
+- "Como reproduzir": *commit* `02ffd08`; execução completa de 07/12/2026 (1 h 46 min) e modo de apresentação (29 s, 97 células), da entrada da FB4.4; aviso de que o SHAP por palavra no teste só é calculado com `SHAP_TEST=1`.
+- Tabela 8: linhas novas do SHAP por palavra, 44 min no treino (28 e 16 min, `CLAUDE.md`, "Comandos"; a medição em `data/shap_palavras/medicao.json` registra 25,5 min só do cálculo) e 7 h 46 min no teste, com 7,6 h de GPU (`CLAUDE.md` e saída da 3.3.17). Escores clínicos (8,8 min, saída da 3.2.8) somados à linha das análises, que passou de cerca de 1 h 7 min a 1 h 16 min. Subtotal sem o ajuste fino de cerca de 13 h para 22 h e total de cerca de 132 h para 141 h (somas, estimativa).
+- Texto ajustado às imagens finais: calibração (Figura 9: o combinado passa um pouco acima da diagonal até cerca de 0,3, e acima disso a regressão logística não fica abaixo em toda a faixa); Figura 10 (o intervalo da diferença não está na imagem); Figura 11 (não traz o mascaramento com Δt ≤ 24 h); Figura 14 (15 palavras e 15 expressões em cada sentido); fonte da Figura 15 (3.3.19 e 3.4).
+- Imagens, âncoras, selos e seções do caderno citadas no README existem.

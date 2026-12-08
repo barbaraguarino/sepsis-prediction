@@ -332,13 +332,13 @@ O limiar é uma escolha, e a Figura 8 mostra que a vantagem não depende dela. N
 
 <sub>Figura 8. Curvas de precisão–revocação e ROC no teste, com o limiar escolhido marcado. Fonte: elaboração própria; saída do caderno (seção 3.2.5).</sub>
 
-Por fim, a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida como risco. Na diagonal tracejada, o risco previsto bate com o observado. Os modelos acompanham a diagonal até cerca de 0,3.
+Por fim, a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida como risco. Na diagonal tracejada, o risco previsto bate com o observado. Até cerca de 0,3, os modelos ficam perto da diagonal, e o combinado passa um pouco acima dela, isto é, a HOS ocorreu um pouco mais do que o previsto.
 
 ![Curvas de calibração](figuras/calibracao.png)
 
 <sub>Figura 9. Calibração no teste: probabilidade prevista contra frequência observada de HOS. Fonte: elaboração própria; saída do caderno (seção 3.2.6).</sub>
 
-Acima de 0,3, as curvas ficam abaixo da diagonal, principalmente a do só estruturado: nas previsões de risco alto, a HOS ocorreu menos do que o previsto. O *Brier Score* ficou entre 0,075 e 0,078 em todos os modelos (Tabela 6).
+Nas probabilidades mais altas, a curva do só estruturado fica claramente abaixo da diagonal, e as do combinado e da regressão logística, um pouco abaixo no fim: nas previsões de risco alto, a HOS ocorreu menos do que o previsto. O *Brier Score* ficou entre 0,075 e 0,078 em todos os modelos (Tabela 6).
 
 ### 6.4 Escores clínicos usados nos hospitais
 
@@ -352,7 +352,7 @@ Os escores separaram mal os pacientes com e sem HOS, como já aparecia na Figura
 
 A AUPRC, porém, não é a forma mais justa de comparar um escore com um modelo, porque o escore tem um corte fixo. A comparação justa exige que os dois encontrem a mesma quantidade de pacientes com HOS, e por isso cada XGBoost recebeu, para cada escore, um limiar escolhido no treino que alcança pelo menos a sensibilidade do escore. Com a sensibilidade igualada, vence quem dá menos alarmes falsos.
 
-Em todos os escores, os dois XGBoost deram menos alarmes falsos, com o intervalo da diferença inteiro abaixo de zero, como mostra a Figura 10. No SOFA, por exemplo, o escore deu 2.519 alarmes falsos entre os 3.614 pacientes sem HOS, e o combinado, 1.680. Mesmo assim, a maior parte dos alertas continua falsa em todos os casos.
+Em todos os escores, os dois XGBoost deram menos alarmes falsos, como mostra a Figura 10, e o intervalo da diferença ficou inteiro abaixo de zero. No SOFA, por exemplo, o escore deu 2.519 alarmes falsos entre os 3.614 pacientes sem HOS, e o combinado, 1.680. Mesmo assim, a maior parte dos alertas continua falsa em todos os casos.
 
 ![Alarmes falsos dos escores e dos modelos na mesma sensibilidade](figuras/alarmes_falsos.png)
 
@@ -364,7 +364,7 @@ Alguns sinais faltaram muito, como os bastões, um tipo de glóbulo branco jovem
 
 ### 6.5 Análises descritivas e exploratórias
 
-Além da QP1, o estudo fez análises que ajudam a entender o resultado sem decidir a hipótese. A Figura 11 reúne todas as diferenças de AUPRC do estudo, com a cor indicando o tipo de análise: a confirmatória é a QP1, testada com hipótese, e as demais são descritivas, de sensibilidade ou exploratórias, sem valor-p.
+Além da QP1, o estudo fez análises que ajudam a entender o resultado sem decidir a hipótese. A Figura 11 reúne as principais diferenças de AUPRC do estudo, com a cor indicando o tipo de análise: a confirmatória é a QP1, testada com hipótese, e as demais são descritivas, de sensibilidade ou exploratórias, sem valor-p.
 
 ![Diferenças de AUPRC com o IC 95%](figuras/diferencas_auprc.png)
 
@@ -402,7 +402,7 @@ O mesmo vale para expressões de 2 ou 3 palavras seguidas, e o resultado de cada
 
 As 1.060 discordâncias se dividem em duas direções: em "texto corrige", o combinado acertou e o só estruturado errou, e em "texto introduz erro", foi o contrário. Têm nota decisiva 616 pacientes em "texto corrige" e 420 em "texto introduz erro"; os outros 24, de "texto introduz erro", não têm e ficaram fora (caderno, seção 3.3.17). Para proteger os pacientes, só entram termos presentes em pelo menos 10 pacientes da direção, e nenhum trecho de nota é mostrado.
 
-A Figura 14 mostra os 15 termos de maior peso em cada sentido, com o número de pacientes entre parênteses. Quase todos são termos que as 15 variáveis estruturadas não cobrem, e os que cobrem têm contorno preto.
+A Figura 14 mostra, em cada direção, as 15 palavras e as 15 expressões de maior peso em cada sentido, com o número de pacientes entre parênteses. Quase todos são termos que as 15 variáveis estruturadas não cobrem, e os que cobrem têm contorno preto.
 
 ![SHAP por palavra nas discordâncias do teste](figuras/shap_palavras.png)
 
@@ -416,7 +416,7 @@ O tipo da nota decisiva aponta no mesmo sentido, numa contagem feita depois de v
 
 ![Tipo da nota decisiva por direção](figuras/tipo_nota_decisiva.png)
 
-<sub>Figura 15. Tipo da nota decisiva por direção da discordância, em porcentagem de cada direção; tipos com contagem de 1 a 9, ou que permitiriam deduzi-la, aparecem como omitidos. Fonte: elaboração própria; saída do caderno (seção 3.3.19).</sub>
+<sub>Figura 15. Tipo da nota decisiva por direção da discordância, em porcentagem de cada direção; tipos com contagem de 1 a 9, ou que permitiriam deduzi-la, aparecem como omitidos. Fonte: elaboração própria; saída do caderno (seções 3.3.19 e 3.4).</sub>
 
 Os tipos da figura são os do MIMIC-III, em inglês: *Nursing/other* é enfermagem e outras, *Radiology* o laudo de radiologia, como raio-X e tomografia, *ECG* o eletrocardiograma, *Echo* o ecocardiograma, *Nursing* a enfermagem e *Physician* a nota médica.
 
@@ -499,7 +499,7 @@ Esta seção é para quem quer refazer o estudo no próprio computador e supõe 
 
 O caderno gera os dados, as representações das notas e as predições em `data/`, e o andamento fica em `logs/`, as duas pastas fora do Git. As credenciais do banco também ficam fora do repositório.
 
-O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `e08b565`, o último que gravou saídas no caderno. Os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
 
 ### 8.1 Ambiente virtual e bibliotecas
 
@@ -534,7 +534,7 @@ Os scripts só leem o schema `mimiciii`, com os dados do MIMIC-III v1.4, e grava
 
 ### 8.3 Execução do caderno
 
-No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 8 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 132 h de máquina, de 5 a 6 dias, para uma execução desde o início.
+No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 8 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 141 h de máquina, de 5 a 6 dias, para uma execução desde o início.
 
 <sub>Tabela 8. Tempos de máquina medidos por etapa.</sub>
 
@@ -544,8 +544,10 @@ No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv
 | Representações das notas com o ClinicalBERT (seção 2.3.15) | 3 h 50 min na GPU, estimadas em 19,6 a 21,3 h só na CPU |
 | Representações das notas mascaradas | 3 h 33 min na GPU |
 | Busca de hiperparâmetros e retreinos | 3 h 25 min |
-| Teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva e teste único do ajuste fino | cerca de 1 h 7 min |
-| Subtotal sem o ajuste fino | cerca de 13 h |
+| Teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva, escores clínicos e teste único do ajuste fino | cerca de 1 h 16 min |
+| SHAP por palavra, medição do tempo e comparação extra no treino (seção 3.3.16) | 44 min |
+| SHAP por palavra no teste (seção 3.3.17) | 7 h 46 min, com 7,6 h de GPU |
+| Subtotal sem o ajuste fino | cerca de 22 h |
 | Ajuste fino, variante A | 59 h 50 min de relógio |
 | Ajuste fino, variante B1 | 59 h 4 min de relógio |
 
@@ -563,13 +565,13 @@ A execução normal, por script, roda sem GPU até antes da avaliação no teste
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### 3.3.9 Modelo com ajuste fino" --stop-at "#### 3.3.14 Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 03/12/2026 em 1 h 31 min, com as representações das notas e os ajustes finos já em disco, e gravou as saídas do *commit* dos resultados (`e08b565`). As predições do teste já gravadas não são regravadas, só conferidas:
+A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 07/12/2026 em 1 h 46 min, com as representações das notas, os ajustes finos e o SHAP por palavra já em disco, e gravou as saídas do *commit* dos resultados (`02ffd08`). As predições do teste já gravadas não são regravadas, só conferidas:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
 ```
 
-O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. O modo foi testado em 21/11/2026, depois do teste único do ajuste fino, e levou 16 s, em 85 células:
+O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. O modo foi testado em 07/12/2026, depois da execução completa, e levou 29 s, em 97 células:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
@@ -577,7 +579,7 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 
 Os testes rodam dentro do caderno, a cada execução. A função `check` interrompe a execução se alguma regra falhar, inclusive as sete regras de vazamento, e os casos inventados que provam cada regra ficam na seção 2.2.
 
-No ajuste fino exploratório, o teste único das duas variantes levou 18 min 58 s sem GPU. Os comandos, com as variáveis que liberam o treino (`FINETUNE=1` e `FINETUNE_B1=1`) e a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
+No ajuste fino exploratório, o teste único das duas variantes levou 18 min 58 s sem GPU. Numa execução desde o início, o ajuste fino só treina com `FINETUNE=1` e `FINETUNE_B1=1`, e o SHAP por palavra no teste só é calculado com `SHAP_TEST=1`; sem essas variáveis, as células apenas conferem o que está em disco. Os comandos, com a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
 
 ## Referências
 
