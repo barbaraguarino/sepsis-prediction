@@ -499,7 +499,7 @@ Esta seção é para quem quer refazer o estudo no próprio computador e supõe 
 
 O caderno gera os dados, as representações das notas e as predições em `data/`, e o andamento fica em `logs/`, as duas pastas fora do Git. As credenciais do banco também ficam fora do repositório.
 
-O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `e08b565`, o último que gravou saídas no caderno. Os *commits* seguintes só mudam texto, o que o `scripts/check_text_only.py` confere.
+O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
 
 ### 8.1 Ambiente virtual e bibliotecas
 
@@ -534,7 +534,7 @@ Os scripts só leem o schema `mimiciii`, com os dados do MIMIC-III v1.4, e grava
 
 ### 8.3 Execução do caderno
 
-No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 8 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 132 h de máquina, de 5 a 6 dias, para uma execução desde o início.
+No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv/bin/python`, abra `notebooks/estudo.ipynb`, reinicie o kernel e execute todas as células em ordem. As representações das notas e a busca retomam de onde pararam. A Tabela 8 resume os tempos medidos de cada etapa. Somados, dão uma estimativa de cerca de 141 h de máquina, de 5 a 6 dias, para uma execução desde o início.
 
 <sub>Tabela 8. Tempos de máquina medidos por etapa.</sub>
 
@@ -544,8 +544,10 @@ No DataSpell, ou em outra IDE com Jupyter, configure o interpretador como `.venv
 | Representações das notas com o ClinicalBERT (seção 2.3.15) | 3 h 50 min na GPU, estimadas em 19,6 a 21,3 h só na CPU |
 | Representações das notas mascaradas | 3 h 33 min na GPU |
 | Busca de hiperparâmetros e retreinos | 3 h 25 min |
-| Teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva e teste único do ajuste fino | cerca de 1 h 7 min |
-| Subtotal sem o ajuste fino | cerca de 13 h |
+| Teste da hipótese, explicabilidade, curvas, classificação da QP2, estatística descritiva, escores clínicos e teste único do ajuste fino | cerca de 1 h 16 min |
+| SHAP por palavra, medição do tempo e comparação extra no treino (seção 3.3.16) | 44 min |
+| SHAP por palavra no teste (seção 3.3.17) | 7 h 46 min, com 7,6 h de GPU |
+| Subtotal sem o ajuste fino | cerca de 22 h |
 | Ajuste fino, variante A | 59 h 50 min de relógio |
 | Ajuste fino, variante B1 | 59 h 4 min de relógio |
 
@@ -563,13 +565,13 @@ A execução normal, por script, roda sem GPU até antes da avaliação no teste
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### 3.3.9 Modelo com ajuste fino" --stop-at "#### 3.3.14 Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 03/12/2026 em 1 h 31 min, com as representações das notas e os ajustes finos já em disco, e gravou as saídas do *commit* dos resultados (`e08b565`). As predições do teste já gravadas não são regravadas, só conferidas:
+A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 07/12/2026 em 1 h 46 min, com as representações das notas, os ajustes finos e o SHAP por palavra já em disco, e gravou as saídas do *commit* dos resultados (`02ffd08`). As predições do teste já gravadas não são regravadas, só conferidas:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
 ```
 
-O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. O modo foi testado em 21/11/2026, depois do teste único do ajuste fino, e levou 16 s, em 85 células:
+O modo de apresentação roda sem banco, sem GPU e sem internet. Ele percorre o caderno lendo do disco os modelos, as representações e as medidas gravados pela execução normal, sem refazer a predição do teste. No DataSpell, use `PRESENTATION = True` na seção 2.1. Por script, `CHECKS_LOG` aponta para o log da execução normal e, sem ele, vale `logs/execucao_final.out`. O modo foi testado em 07/12/2026, depois da execução completa, e levou 29 s, em 97 células:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/bin/python scripts/run_notebook.py --from "### 2.3" --with-data > logs/apresentacao.out 2>&1
@@ -577,7 +579,7 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 
 Os testes rodam dentro do caderno, a cada execução. A função `check` interrompe a execução se alguma regra falhar, inclusive as sete regras de vazamento, e os casos inventados que provam cada regra ficam na seção 2.2.
 
-No ajuste fino exploratório, o teste único das duas variantes levou 18 min 58 s sem GPU. Os comandos, com as variáveis que liberam o treino (`FINETUNE=1` e `FINETUNE_B1=1`) e a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
+No ajuste fino exploratório, o teste único das duas variantes levou 18 min 58 s sem GPU. Numa execução desde o início, o ajuste fino só treina com `FINETUNE=1` e `FINETUNE_B1=1`, e o SHAP por palavra no teste só é calculado com `SHAP_TEST=1`; sem essas variáveis, as células apenas conferem o que está em disco. Os comandos, com a trava de prazo da B1, estão no `CLAUDE.md`, seção "Comandos".
 
 ## Referências
 
