@@ -125,7 +125,7 @@ Algumas escolhas da coorte e do rótulo podem introduzir vieses, erros sistemát
 
 A HOS apareceu em 8,93% da coorte, acima da referência de cerca de 5,7% (MARKWART et al., 2020). Isso pode indicar um rótulo mais amplo que a sepse clínica, ou apenas uma população e uma definição diferentes. Uma causa possível está no próprio SOFA: um sistema sem medida vale 0 ponto, o que pode inflar tanto o rótulo quanto o critério 5 da Figura 1.
 
-O hospital único e o pré-treino do ClinicalBERT são discutidos em [Ameaças à validade e limitações](#67-ameaças-à-validade-e-limitações).
+O hospital único e o pré-treino do ClinicalBERT são discutidos em [Ameaças à validade e limitações](#68-ameaças-à-validade-e-limitações).
 
 ## 5. Modelo de aprendizado de máquina
 
@@ -265,7 +265,21 @@ O teste, com 3.968 pacientes, dos quais 354 com HOS (8,92%), ficou guardado e fo
 
 <sub>Figura 3. Divisão dos pacientes em treino e teste e rodadas da validação cruzada dentro do treino. Fonte: elaboração própria; saída do caderno (seção 2.3.10).</sub>
 
-### 6.2 Treinamento e validação cruzada
+### 6.2 Medidas de desempenho
+
+As medidas usadas nesta avaliação são as da Tabela 5, em [Medidas de desempenho](#55-medidas-de-desempenho), que diz o que cada uma mede. Para ler os resultados, falta saber, em cada uma, que valor é bom e que valor corresponde a um modelo que sorteia ao acaso.
+
+A AUPRC e a AUROC vão de 0 a 1, e maior é melhor. Na AUPRC, o acaso fica na prevalência de HOS, e por isso a Figura 6 traz uma linha tracejada nessa altura. Na AUROC, o acaso fica em 0,5. As duas, portanto, não se comparam entre si, e cada uma se mede contra o seu próprio acaso.
+
+O *Brier Score* e a curva de calibração olham se a probabilidade dada pelo modelo pode ser lida como risco, e não se ele separa bem os pacientes com e sem HOS. No *Brier Score*, menor é melhor, e zero seria um modelo que dá probabilidade 1 a todos os pacientes com HOS e 0 a todos os outros. Na curva de calibração, o ideal é a diagonal, em que o risco previsto é igual ao observado.
+
+A sensibilidade, a especificidade, o VPP, o F1, a acurácia e a matriz de confusão dependem do limiar, a probabilidade a partir da qual o paciente recebe alerta. Elas mudam juntas, porque um limiar mais baixo encontra mais pacientes com HOS e, em troca, dá mais alarmes falsos. A acurácia engana nesta coorte, já que um modelo que nunca dá alerta acerta a grande maioria dos pacientes sem encontrar nenhum caso de HOS.
+
+Os escores clínicos têm um corte fixo e, por isso, são comparados com os modelos de outro jeito, pelo número de alarmes falsos com a sensibilidade igualada, como descreve a seção [Escores clínicos usados nos hospitais](#65-escores-clínicos-usados-nos-hospitais).
+
+Cada valor do teste vem com o IC 95%, calculado pelo *bootstrap* descrito no [Método de validação](#53-método-de-validação). Um intervalo largo indica uma estimativa incerta, e a comparação entre dois modelos se faz pelo intervalo da diferença entre eles, e não pela sobreposição dos intervalos de cada um.
+
+### 6.3 Treinamento e validação cruzada
 
 Já no treino, antes de qualquer uso do teste, o combinado ficou à frente do só estruturado (caderno, seção 3.1.1). Na média das 5 dobras, a AUPRC foi de 0,306 ± 0,022 no combinado, com a combinação de hiperparâmetros 5, de 0,231 ± 0,024 no só estruturado, com a combinação 37, e de 0,186 ± 0,011 na regressão logística, com `C` = 0,01.
 
@@ -285,7 +299,7 @@ No treino final, com todo o treino, o erro cai de forma suave e sem saltos, como
 
 <sub>Figura 5. Erro por árvore no treino final dos dois XGBoost. Fonte: elaboração própria; saída do caderno (seção 3.1.2).</sub>
 
-### 6.3 Resultados no teste e hipótese da QP1
+### 6.4 Resultados no teste e hipótese da QP1
 
 O conjunto de teste, guardado durante todo o desenvolvimento, foi usado uma única vez para responder à QP1. Nele, o modelo com as notas teve AUPRC de 0,273, contra 0,219 do modelo só com dados estruturados.
 
@@ -340,7 +354,7 @@ Por fim, a Figura 9 mostra se a probabilidade que o modelo dá pode ser lida com
 
 Nas probabilidades mais altas, a curva do só estruturado fica claramente abaixo da diagonal, e as do combinado e da regressão logística, um pouco abaixo no fim: nas previsões de risco alto, a HOS ocorreu menos do que o previsto. O *Brier Score* ficou entre 0,075 e 0,078 em todos os modelos (Tabela 6).
 
-### 6.4 Escores clínicos usados nos hospitais
+### 6.5 Escores clínicos usados nos hospitais
 
 Os hospitais já usam escores simples para reconhecer pacientes graves. Cada um soma pontos por sinais alterados, como a respiração rápida ou a pressão baixa, e dispara um alarme quando passa de um corte.
 
@@ -362,7 +376,7 @@ A sensibilidade no teste difere um pouco entre o escore e os modelos, porque o l
 
 Alguns sinais faltaram muito, como os bastões, um tipo de glóbulo branco jovem usado no SIRS, sem medida em 96,4% dos pacientes do teste (caderno, seção 3.2.3). O SOFA, por outro lado, tem uma vantagem própria, porque o rótulo do estudo é construído com a subida do próprio SOFA.
 
-### 6.5 Análises descritivas e exploratórias
+### 6.6 Análises descritivas e exploratórias
 
 Além da QP1, o estudo fez análises que ajudam a entender o resultado sem decidir a hipótese. A Figura 11 reúne as principais diferenças de AUPRC do estudo, com a cor indicando o tipo de análise: a confirmatória é a QP1, testada com hipótese, e as demais são descritivas, de sensibilidade ou exploratórias, sem valor-p.
 
@@ -422,7 +436,7 @@ Os tipos da figura são os do MIMIC-III, em inglês: *Nursing/other* é enfermag
 
 Juntos, os dois resultados sugerem que o texto pesa mais pelo tipo de nota do que pelo conteúdo clínico. Uma explicação possível, não testada, é que a presença de um laudo na janela diga ao modelo que um exame foi pedido, mais do que o que o laudo encontrou. As palavras descrevem, portanto, o que o modelo aprendeu, e não sinais clínicos da HOS.
 
-### 6.6 Interpretação
+### 6.7 Interpretação
 
 Nesta coorte, as notas clínicas acrescentaram informação aos dados estruturados na predição de HOS. O ganho é positivo, mas o intervalo é largo, e o seu tamanho real pode ser pequeno ou moderado. O resultado vale para uma base, um hospital e dados de pacientes que já passaram pelo hospital, e nada aqui avalia o efeito do modelo no cuidado.
 
@@ -444,7 +458,7 @@ Do mesmo modo, o resultado vale para o ClinicalBERT com médias usado aqui, e n�
 
 Por fim, os resultados não explicam por que o SOFA ficou acima dos outros três escores, já que o rótulo é construído com a subida do próprio SOFA, uma ligação que os outros escores não têm.
 
-### 6.7 Ameaças à validade e limitações
+### 6.8 Ameaças à validade e limitações
 
 Ameaças à validade são os motivos pelos quais um resultado pode estar errado ou não valer em outro lugar. A Tabela 7 as separa em quatro tipos: as de conclusão vêm da estatística, as de construto aparecem quando o que foi medido pode não ser exatamente o que se queria medir, as internas surgem quando outra causa pode explicar o resultado, e as externas indicam que o resultado pode não valer fora deste estudo.
 
