@@ -513,7 +513,7 @@ Esta seção é para quem quer refazer o estudo no próprio computador e supõe 
 
 O caderno gera os dados, as representações das notas e as predições em `data/`, e o andamento fica em `logs/`, as duas pastas fora do Git. As credenciais do banco também ficam fora do repositório.
 
-O código está sob a licença MIT, no arquivo `LICENSE`. O artigo que relata o estudo, "Notas clínicas na predição de sepse de início hospitalar em adultos de UTI: XGBoost e ClinicalBERT no MIMIC-III", está em PDF no arquivo [`artigo/artigo.pdf`](artigo/artigo.pdf). Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
+O código está sob a licença MIT, no arquivo `LICENSE`. Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
 
 ### 8.1 Ambiente virtual e bibliotecas
 
