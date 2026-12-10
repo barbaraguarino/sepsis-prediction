@@ -305,7 +305,7 @@ Divergências e detalhes entre o Planejamento do Estudo e o código, com data, o
 - **Citações.** Só da lista congelada (`Referências.md`) e da exceção A-146 (ALSENTZER et al., 2019; PHYSIONET, 2026). As duas da A-146 não têm entrada completa no `Referências.md` e ficam marcadas como pendentes no README. A lista em ABNT foi montada a partir das entradas do `Referências.md`, sem dado novo.
 - **Pendências encontradas, sem correção.**
   - A Apresentação e Empacotamento (§26) diz que o README não tem seções extras além das Referências; "Como reproduzir" entrou a pedido da autora (20/11/2026).
-  - A mesma seção pede que o README aponte para o PDF do artigo, que ainda não existe. Em 20/11/2026 (7.4), o README passou a indicar o caminho `artigo/artigo.pdf`, marcado para depois da entrega do artigo (04/12/2026).
+  - A mesma seção pede que o README aponte para o PDF do artigo, que não existia em 20/11/2026 (7.4). O README indica o caminho `artigo/artigo.pdf`, com o título do artigo; o PDF entra no repositório depois de compilado no Overleaf.
   - O comando do modo de apresentação no `CLAUDE.md` usa `CHECKS_LOG=logs/branch_normal.out` (log de 18/11/2026); o teste de 20/11/2026 e o README usam `logs/execucao_final.out`. **Resolvida** em 20/11/2026 (7.4): o `CLAUDE.md` passou a usar `logs/execucao_final.out`, o padrão do caderno desde o commit `b9e1cf6`; o `branch_normal.out` vinha do commit `92aef42`, do teste de 18/11/2026.
   - A obra original do XGBoost não está na lista congelada: a formulação do algoritmo no README fica sem citação.
   - Forma da citação no texto: caixa alta, como nos documentos; a forma final segue o modelo do professor (Apresentação §27).

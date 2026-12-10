@@ -513,7 +513,7 @@ Esta seção é para quem quer refazer o estudo no próprio computador e supõe 
 
 O caderno gera os dados, as representações das notas e as predições em `data/`, e o andamento fica em `logs/`, as duas pastas fora do Git. As credenciais do banco também ficam fora do repositório.
 
-O código está sob a licença MIT, no arquivo `LICENSE`. O PDF do artigo ficará em `artigo/artigo.pdf` depois da entrega. Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
+O código está sob a licença MIT, no arquivo `LICENSE`. O artigo que relata o estudo, "Notas clínicas na predição de sepse de início hospitalar em adultos de UTI: XGBoost e ClinicalBERT no MIMIC-III", está em PDF no arquivo [`artigo/artigo.pdf`](artigo/artigo.pdf). Os resultados relatados correspondem ao *commit* `02ffd08`, o último que gravou saídas no caderno. Os *commits* seguintes não mudam o código nem as saídas do caderno, o que o `scripts/check_text_only.py` confere.
 
 ### 8.1 Ambiente virtual e bibliotecas
 
@@ -605,7 +605,7 @@ AMROLLAHI, F. et al. Contextual embeddings from clinical notes improves predicti
 
 APOSTOLOVA, E.; VELEZ, T. Toward automated early sepsis alerting: identifying infection patients from nursing notes. In: BIONLP WORKSHOP, 16., 2017, Vancouver. *Proceedings of the 16th BioNLP Workshop*. Vancouver: Association for Computational Linguistics, ago. 2017. p. 257-262. DOI: 10.18653/v1/W17-2332.
 
-CENTERS FOR DISEASE CONTROL AND PREVENTION (CDC). Division of Healthcare Quality Promotion. *Hospital toolkit for adult sepsis surveillance*. CDC, maio 2018. Disponível em: https://www.cdc.gov/sepsis/media/pdfs/Sepsis-Surveillance-Toolkit-Aug-2018-508.pdf. Acesso em: 21 nov. 2026.
+CENTERS FOR DISEASE CONTROL AND PREVENTION (CDC). Division of Healthcare Quality Promotion. *Hospital toolkit for adult sepsis surveillance*. CDC, maio 2018. Disponível em: https://www.cdc.gov/sepsis/media/pdfs/Sepsis-Surveillance-Toolkit-Aug-2018-508.pdf. Acesso em: 09 dez. 2026.
 
 CHAPMAN, W. W. et al. A simple algorithm for identifying negated findings and diseases in discharge summaries. *Journal of Biomedical Informatics*, v. 34, n. 5, p. 301-310, out. 2001. DOI: 10.1006/jbin.2001.1029.
 
