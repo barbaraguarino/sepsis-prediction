@@ -553,7 +553,7 @@ Achado da pré-conferência da 7.6. Na tabela direção × 'confirma' da QP2, "t
 
 ## 27/12/2026: contas da revisão do artigo com o que já está gravado (FC4b; issue 103; DV-09)
 
-Escrito antes da execução nos dados.
+Os itens até o ensaio foram escritos antes da execução nos dados (commit `1ef17fb`); os três últimos, depois.
 
 - Onde: funções e 11 conferências com casos inventados na 2.2.21 nova; contas na 3.5.2 nova, em 3.5.2.1 a 3.5.2.7. Nada é treinado e nenhum limiar muda.
 - Trecho que roda: 2.3.1 a 2.3.7, 2.3.9 (sinais hora a hora dos escores) e 3.5.2. A 2.3.8 e a 2.3.10 ficam de fora porque regravam `data/apresentacao/`. Os pacientes do teste vêm das predições gravadas, conferidas contra a coorte e o rótulo.
@@ -566,3 +566,6 @@ Escrito antes da execução nos dados.
   - Horizonte: a diferença de AUPRC sai sem as contagens de reamostragens abaixo e acima de zero, que só servem para o valor-p.
 - Conferências de partida: SHA-256 das predições, das medidas, dos limiares, das reamostragens e dos arquivos dos escores; intervalos da 3.2.4 refeitos a partir das reamostragens gravadas e idênticos aos relatados. O SHAP e as notas decisivas não têm SHA-256 registrado. Neles, confere-se o conteúdo (soma do SHAP igual à predição gravada, importância global igual à da 3.3.3, mesmas discordâncias e direções) e que o arquivo não mudou durante a execução.
 - Ensaio antes dos dados: a 3.5.2 inteira rodou fora do caderno com 19.840 pacientes inventados e 200 reamostragens, três vezes (gravar, só conferir e modo de apresentação). As diferenças, o horizonte, a retirada da nota e o SHAP bateram com um cálculo independente feito por laços.
+- Execução: das 09h16 às 09h26 de 27/12/2026, 9 min 58 s, sem GPU, uma única vez, com o código do *commit* `1ef17fb`; 536 s foram do *bootstrap* do horizonte. É o 37º uso do teste. Log em `logs/fc4b_contas.out`, com 49 conferências "ok".
+- Arquivos: cópia antes em `data/backups/2026-12-27_0916_fc4b_contas/`. Nenhum arquivo de `data/runs/` e `data/apresentacao/` mudou de SHA-256, nem o das notas decisivas. Sete tabelas novas em `data/runs/fase_c/contas/`. As saídas das 12 células da 2.3 que rodaram junto saíram iguais às gravadas.
+- Modo de apresentação: rodou nos arquivos reais só na 3.5.1, sem tocar no teste. Na 3.5.2, passou só pelo ensaio inventado, porque rodá-lo com o resto do caderno é outro uso do teste e fica para o fim da etapa seguinte.
