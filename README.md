@@ -579,7 +579,7 @@ A execução normal, por script, roda sem GPU até antes da avaliação no teste
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs --no-save-from "#### 3.3.9 Modelo com ajuste fino" --stop-at "#### 3.3.14 Avaliação única no teste do modelo com ajuste fino" > logs/execucao_final.out 2>&1
 ```
 
-A execução completa, por script, roda sem GPU do início ao fim do caderno, até a 3.4, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Ela foi executada em 07/12/2026 em 1 h 46 min, com as representações das notas, os ajustes finos e o SHAP por palavra já em disco, e gravou as saídas do *commit* dos resultados (`02ffd08`). As predições do teste já gravadas não são regravadas, só conferidas:
+A execução completa, por script, roda sem GPU do início ao fim do caderno, com o teste único do ajuste fino e o relato, e grava as saídas em todas as células. Em 07/12/2026, quando o caderno terminava na 3.4, ela levou 1 h 46 min, com as representações das notas, os ajustes finos e o SHAP por palavra já em disco, e gravou as saídas do *commit* dos resultados (`02ffd08`). As predições do teste já gravadas não são regravadas, só conferidas:
 
 ```bash
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "## 1. Dependências" --save-outputs > logs/execucao_final.out 2>&1
