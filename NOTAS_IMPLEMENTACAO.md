@@ -537,3 +537,16 @@ Achado da pré-conferência da 7.6. Na tabela direção × 'confirma' da QP2, "t
 - Tabela 8: linhas novas do SHAP por palavra, 44 min no treino (28 e 16 min, `CLAUDE.md`, "Comandos"; a medição em `data/shap_palavras/medicao.json` registra 25,5 min só do cálculo) e 7 h 46 min no teste, com 7,6 h de GPU (`CLAUDE.md` e saída da 3.3.17). Escores clínicos (8,8 min, saída da 3.2.8) somados à linha das análises, que passou de cerca de 1 h 7 min a 1 h 16 min. Subtotal sem o ajuste fino de cerca de 13 h para 22 h e total de cerca de 132 h para 141 h (somas, estimativa).
 - Texto ajustado às imagens finais: calibração (Figura 9: o combinado passa um pouco acima da diagonal até cerca de 0,3, e acima disso a regressão logística não fica abaixo em toda a faixa); Figura 10 (o intervalo da diferença não está na imagem); Figura 11 (não traz o mascaramento com Δt ≤ 24 h); Figura 14 (15 palavras e 15 expressões em cada sentido); fonte da Figura 15 (3.3.19 e 3.4).
 - Imagens, âncoras, selos e seções do caderno citadas no README existem.
+
+## 27/12/2026: contagens da revisão do artigo (FC4a; issue 101; DV-09, A-207 a A-211)
+
+- Onde: funções e 12 conferências com casos inventados na 2.2.20 nova; contagens na 3.5 nova, depois da 3.4, em 3.5.1.1 a 3.5.1.6. As etapas 2 e 3 entram na mesma 3.5. A 3.5 fica no fim porque os comandos que param em "### 3.4" continuam iguais; o do resumo (`--from "### 3.4"`) ganhou `--stop-at "### 3.5"`.
+- Reaproveitamento: o par completo às 48 h sai de `infection_episodes` rodada só com antibióticos e culturas anteriores a t0 + 48 h; a subida completa, de `episode_rise` só com as horas até a 47. `episode_rise` ganhou o parâmetro `min_hr`, com padrão 48, usado com 71 no ponto 3. O rótulo não mudou: a execução repetiu, sem nenhuma diferença, as saídas gravadas de 12 células da 2.3.
+- Detalhe que o Planejamento não fecha: nas horas fora da UTI, a passagem sem `OUTTIME` vai até o fim da internação, como o plano manda para o local às 48 h. A conta da 2.3.6 trataria essas horas como fora da UTI. Decidido antes de ver as contagens; são menos de 10 passagens na coorte.
+- Subida mantida: uma subida anterior que ainda vale na hora 71 conta como subida em hr ≥ 71, como a regra do rótulo já faz na hora 48.
+- Regra do < 10: as tabelas gravadas em `data/runs/fase_c/contagens/` já saem com a supressão. Por isso, a conferência de uma execução futura compara o que aparece, e não a contagem escondida.
+- Ensaio antes dos dados: a 3.5 inteira rodou fora do caderno com 1.500 pacientes inventados, e o ponto 1 deu igual, paciente a paciente, a um cálculo independente feito por laços.
+- Execução: das 08h21 às 08h24 de 27/12/2026, 3 min 46 s, sem GPU, com o código do *commit* `eb8d6a0`; 166 s foram da comparação dos textos. Nenhuma célula que lê ou usa o conjunto de teste rodou. Log em `logs/fc4a_contagens.out`.
+- Arquivos: cópia antes em `data/backups/2026-12-27_0820_fc4a_contagens/`. Os 259 arquivos de `data/runs/` e `data/apresentacao/`, inclusive os 28 congelados, têm o mesmo SHA-256 antes e depois. Dez tabelas novas, com `sha256.txt`.
+- Não testado: o modo de apresentação com a 3.5 nos arquivos reais. Só o ensaio inventado passou por ele, porque rodá-lo inteiro é um uso do teste.
+- Resultados e registro: Operação do Estudo, §18 e §20.
