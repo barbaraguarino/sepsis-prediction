@@ -12,8 +12,8 @@ Com --with-data (só junto com --from), roda também a seção 2.3 inteira (dado
 gravadas) e pula da 2.4 até o título --from: a busca, os retreinos e a avaliação no teste não rodam. Serve à
 explicabilidade, que precisa das matrizes do teste, mas não pode refazer nada da 3.1 e da 3.2.
 
-Sem --stop-at (só junto com --from), a execução vai até o fim do caderno; serve à seção 3.4, a última:
-    python scripts/run_notebook.py --from "### 3.4" --save-outputs > logs/resumo.out 2>&1
+Sem --stop-at (só junto com --from), a execução vai até o fim do caderno; serve à seção 3.5, a última. A 3.4 lê só do disco:
+    python scripts/run_notebook.py --from "### 3.4" --stop-at "### 3.5" --save-outputs > logs/resumo.out 2>&1
 
 Com --save-outputs, a saída das células do título --from até --stop-at (o que é impresso, o valor da última
 expressão e os gráficos) é gravada no próprio caderno, no lugar da saída anterior dessas células. As demais
