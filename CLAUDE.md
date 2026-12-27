@@ -71,7 +71,21 @@ CUDA_VISIBLE_DEVICES="" PRESENTATION=1 CHECKS_LOG=logs/execucao_final.out .venv/
 Resumo dos resultados (3.4) e as figuras do README (segundos). É um uso do teste:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "### 3.4" --save-outputs > logs/resumo.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "### 3.4" --stop-at "### 3.5" --save-outputs > logs/resumo.out 2>&1
+```
+
+### Análises da revisão do artigo
+
+Só as funções de apoio e os casos inventados, sem dados de paciente (cerca de 15 s):
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "### 2.3" > logs/testes.out 2>&1
+```
+
+Contagens da 3.5.1 (cerca de 4 min). Não é um uso do teste: pula a divisão treino/teste, os modelos e as predições. Lê o banco e o texto das notas, grava `data/runs/fase_c/contagens/` uma única vez e depois só confere. Quando houver uma 3.5.2, acrescente `--stop-at "#### 3.5.2"` no fim:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.12 Notas" --stop-at "##### 2.3.12.1" --from "### 3.5" --save-outputs > logs/fc4a_contagens.out 2>&1
 ```
 
 ### Partes do caderno
