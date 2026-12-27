@@ -82,10 +82,22 @@ Só as funções de apoio e os casos inventados, sem dados de paciente (cerca de
 CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --stop-at "### 2.3" > logs/testes.out 2>&1
 ```
 
-Contagens da 3.5.1 (cerca de 4 min). Não é um uso do teste: pula a divisão treino/teste, os modelos e as predições. Lê o banco e o texto das notas, grava `data/runs/fase_c/contagens/` uma única vez e depois só confere. Quando houver uma 3.5.2, acrescente `--stop-at "#### 3.5.2"` no fim:
+Contagens da 3.5.1 (cerca de 4 min). Não é um uso do teste: pula a divisão treino/teste, os modelos e as predições. Lê o banco e o texto das notas, grava `data/runs/fase_c/contagens/` uma única vez e depois só confere. O `--stop-at "#### 3.5.2"` impede que ela siga para as contas que leem o teste:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.12 Notas" --stop-at "##### 2.3.12.1" --from "### 3.5" --save-outputs > logs/fc4a_contagens.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.12 Notas" --stop-at "##### 2.3.12.1" --from "### 3.5" --stop-at "#### 3.5.2" --save-outputs > logs/fc4a_contagens.out 2>&1
+```
+
+Contas da 3.5.2 com o que já está gravado (cerca de 30 min). É um uso do teste. Lê o banco para refazer os escores e o rótulo; não treina nada, pula a 2.3.8 e a 2.3.10, que regravam `data/apresentacao/`, grava `data/runs/fase_c/contas/` uma única vez e depois só confere:
+
+```bash
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.9 Pior valor" --stop-at "##### 2.3.9.1" --from "#### 3.5.2" --save-outputs > logs/fc4b_contas.out 2>&1
+```
+
+Modo de apresentação só da 3.5.1 (cerca de 15 s). Não é um uso do teste:
+
+```bash
+CUDA_VISIBLE_DEVICES="" PRESENTATION=1 .venv/bin/python scripts/run_notebook.py --from "### 3.5" --stop-at "#### 3.5.2" > logs/apresentacao_351.out 2>&1
 ```
 
 ### Partes do caderno

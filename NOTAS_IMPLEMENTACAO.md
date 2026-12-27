@@ -550,3 +550,19 @@ Achado da pré-conferência da 7.6. Na tabela direção × 'confirma' da QP2, "t
 - Arquivos: cópia antes em `data/backups/2026-12-27_0820_fc4a_contagens/`. Os 259 arquivos de `data/runs/` e `data/apresentacao/`, inclusive os 28 congelados, têm o mesmo SHA-256 antes e depois. Dez tabelas novas, com `sha256.txt`.
 - Não testado: o modo de apresentação com a 3.5 nos arquivos reais. Só o ensaio inventado passou por ele, porque rodá-lo inteiro é um uso do teste.
 - Resultados e registro: Operação do Estudo, §18 e §20.
+
+## 27/12/2026: contas da revisão do artigo com o que já está gravado (FC4b; issue 103; DV-09)
+
+Escrito antes da execução nos dados.
+
+- Onde: funções e 11 conferências com casos inventados na 2.2.21 nova; contas na 3.5.2 nova, em 3.5.2.1 a 3.5.2.7. Nada é treinado e nenhum limiar muda.
+- Trecho que roda: 2.3.1 a 2.3.7, 2.3.9 (sinais hora a hora dos escores) e 3.5.2. A 2.3.8 e a 2.3.10 ficam de fora porque regravam `data/apresentacao/`. Os pacientes do teste vêm das predições gravadas, conferidas contra a coorte e o rótulo.
+- Reamostragens dos escores: refeitas por `alarm_bootstrap`, a função que gerou a tabela de alarmes falsos da 3.2.8. A tabela refeita precisa sair idêntica à gravada.
+- Detalhes que o Planejamento não fecha, decididos antes de ver qualquer número:
+  - "o intervalo não contém o zero" quer dizer limite inferior acima de zero ou superior abaixo de zero. Um limite igual a zero conta como intervalo que contém o zero.
+  - Faixas da calibração: a junção começa em [0,9; 1] e soma as faixas de baixo até os dois mínimos. Uma faixa vazia segue a mesma regra. O nome da faixa mostra o intervalo já juntado.
+  - SHAP: o texto pesa mais só quando o valor absoluto dele é maior; empate não conta.
+  - Nota decisiva: as três probabilidades são comparadas com os valores gravados, sem tolerância. A retirada que não muda a predição conta como a que não aproxima, porque a regra usa ≥.
+  - Horizonte: a diferença de AUPRC sai sem as contagens de reamostragens abaixo e acima de zero, que só servem para o valor-p.
+- Conferências de partida: SHA-256 das predições, das medidas, dos limiares, das reamostragens e dos arquivos dos escores; intervalos da 3.2.4 refeitos a partir das reamostragens gravadas e idênticos aos relatados. O SHAP e as notas decisivas não têm SHA-256 registrado. Neles, confere-se o conteúdo (soma do SHAP igual à predição gravada, importância global igual à da 3.3.3, mesmas discordâncias e direções) e que o arquivo não mudou durante a execução.
+- Ensaio antes dos dados: a 3.5.2 inteira rodou fora do caderno com 19.840 pacientes inventados e 200 reamostragens, três vezes (gravar, só conferir e modo de apresentação). As diferenças, o horizonte, a retirada da nota e o SHAP bateram com um cálculo independente feito por laços.
