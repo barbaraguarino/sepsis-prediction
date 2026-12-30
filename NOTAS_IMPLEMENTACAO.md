@@ -569,3 +569,29 @@ Os itens até o ensaio foram escritos antes da execução nos dados (commit `1ef
 - Execução: das 09h16 às 09h26 de 27/12/2026, 9 min 58 s, sem GPU, uma única vez, com o código do *commit* `1ef17fb`; 536 s foram do *bootstrap* do horizonte. É o 37º uso do teste. Log em `logs/fc4b_contas.out`, com 49 conferências "ok".
 - Arquivos: cópia antes em `data/backups/2026-12-27_0916_fc4b_contas/`. Nenhum arquivo de `data/runs/` e `data/apresentacao/` mudou de SHA-256, nem o das notas decisivas. Sete tabelas novas em `data/runs/fase_c/contas/`. As saídas das 12 células da 2.3 que rodaram junto saíram iguais às gravadas.
 - Modo de apresentação: rodou nos arquivos reais só na 3.5.1, sem tocar no teste. Na 3.5.2, passou só pelo ensaio inventado, porque rodá-lo com o resto do caderno é outro uso do teste e fica para o fim da etapa seguinte.
+
+## 30/12/2026: modelos da revisão do artigo (FC4c; issue 105; DV-09)
+
+Os itens até a medição do tempo foram escritos antes de qualquer treino com os dados e antes da leitura do teste (commit `39b9407`); os três últimos, depois.
+
+- Onde: funções e conferências com casos inventados na 2.2.22 nova; análises na 3.5.3 nova. O treino vai da 3.5.3.1 à 3.5.3.5, e a leitura do teste, da 3.5.3.6 à 3.5.3.7. A primeira leitura só acontece com `REVIEW_TEST=1`.
+- Separação do teste: a matriz ampliada e os metadados do treino são calculados só com os 15.872 pacientes do treino. Os dos 3.968 do teste são calculados na 3.5.3.6, depois de os modelos estarem congelados.
+- Trecho que roda: 2.3.1 a 2.3.7, 2.3.9, 2.3.12 (seleção das notas) e 3.5.3. A 2.3.8 e a 2.3.10 ficam de fora porque regravam `data/apresentacao/`; a divisão é refeita pela mesma função, e a 3.5.3.1 confere os totais.
+- Ponto de partida igual ao do estudo: o SHA-256 das matrizes das cinco dobras (15 variáveis e texto) precisa ser o que a busca original gravou.
+- Detalhes que o Planejamento não fecha:
+  - Ordem das colunas: 15 variáveis, 68 novas na ordem da tabela do plano, metadados e texto. A ordem importa porque o XGBoost sorteia colunas.
+  - `resprate_max` e `sysbp_min` já existiam no caderno, para o qSOFA. No conjunto ampliado, elas são variáveis novas, e a 3.5.3.1 confere que os dois cálculos dão o mesmo valor.
+  - Média de medidas do mesmo horário: os valores são ordenados antes, porque a ordem em que o banco devolve as linhas pode mudar o último dígito da soma.
+  - `hours` é o número de horas distintas da janela com medida do sinal. `min` e `max` usam cada medida, e não a média do horário.
+  - `o2_hours` e `o2_last` usam a tabela hora a hora como ela é no NEWS2, em que a última medida continua valendo até a seguinte. Sem nenhum registro, valem 0.
+  - Cobertura de 5%: conta as notas da janela, com ou sem texto depois do preparo, como no estudo. Os metadados contam só as que têm texto.
+  - N1 e N2: a busca de uma só combinação (a 5) serve para as cinco rodadas do limiar. Elas ficam em `search_n1` e `search_n2`, para também poderem ser retomadas.
+  - Desvio-padrão das dobras: o amostral, como nas outras tabelas do caderno.
+- Paralelismo: quatro ajustes por vez, com 2 threads cada, 8 no total. Numa medição com matrizes inventadas de 851 colunas, isso levou 2,0 s por ajuste, contra 3,4 s com um ajuste de 8 threads. As predições saíram idênticas nas cinco divisões testadas. Os modelos já gravados não são retreinados aqui.
+- Gravação: cada pasta de resultado (`modelos/finais`, `teste/leitura` e `teste/comparacoes`) é montada com um nome provisório e só recebe o definitivo quando está completa, com o SHA-256 de cada arquivo. O registro de cada arquivo da busca fica em `modelos/finais/busca_sha256.txt`.
+- Execuções seguintes: a busca é lida do disco, os retreinos e as predições são refeitos e comparados. Do *bootstrap*, refazem-se as 100 primeiras reamostragens; as 10.000 gravadas são relidas, e as tabelas, refeitas a partir delas.
+- Ensaio: a 3.5.3 inteira rodou fora do caderno com 1.500 pacientes inventados, seis combinações pequenas e 60 reamostragens. Uma queda foi simulada no meio da busca do E2, e a retomada manteve o que já existia. Sem `REVIEW_TEST=1`, o teste não foi lido. Uma segunda execução e o modo de apresentação deram as mesmas tabelas, sem mudar nenhum dos 61 arquivos. As variáveis novas bateram com um cálculo por laços em 60 pacientes.
+- Medição do tempo em 30/12/2026, com o treino real e sem gravar nem mostrar desempenho: na dobra 1, com quatro combinações (1, 2, 3 e 5), 8 s no E1 e 207 s no E4. Pela proporção com os 170 min que os ajustes do combinado levaram na busca original, a busca do E1 leva cerca de 5 min, e a do E4, cerca de 2 h 15 min. Somando E2, E3, N1, N2 e os retreinos, o treino deve levar de 5 h a 5 h 30 min. O pico foi de 5,4 GiB. Nessa medição, passaram com os dados reais os testes de vazamento 2, 3 (treino) e 4 e a conferência das matrizes contra a busca original.
+- Execução: em 30/12/2026, só na CPU, com o código do *commit* `39b9407`, sem mudança entre as execuções. O treino levou 3 h 53 min 31 s, das 13h21 às 17h15 (log `logs/fc4c_treino.out`, 60 conferências "ok"), menos que o previsto. A leitura única do teste, o 38º uso, levou 31 min, das 17h16 às 17h46, 1.102 s deles no *bootstrap* (log `logs/fc4c_teste.out`, 69 conferências "ok"). As medidas e as reamostragens do estruturado e do combinado saíram iguais às gravadas, e os retreinos refeitos saíram iguais aos congelados.
+- Arquivos: cópia antes em `data/backups/2026-12-30_1320_fc4c_modelos/`. Nenhum dos 278 arquivos que já existiam em `data/runs/` e `data/apresentacao/` mudou de SHA-256. Os novos estão em `data/runs/fase_c/modelos/` e `data/runs/fase_c/teste/`. No caderno, só mudaram as saídas da 3.5.3.
+- Modo de apresentação completo, o 39º uso do teste: 24 s, 121 células, sem falha (log `logs/fc4c_apresentacao.out`). Foi a primeira vez que a 3.5.2 e a 3.5.3 rodaram nesse modo com os dados reais.

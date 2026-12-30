@@ -91,7 +91,19 @@ CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.
 Contas da 3.5.2 com o que já está gravado (cerca de 10 min). É um uso do teste. Lê o banco para refazer os escores e o rótulo; não treina nada, pula a 2.3.8 e a 2.3.10, que regravam `data/apresentacao/`, grava `data/runs/fase_c/contas/` uma única vez e depois só confere:
 
 ```bash
-CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.9 Pior valor" --stop-at "##### 2.3.9.1" --from "#### 3.5.2" --save-outputs > logs/fc4b_contas.out 2>&1
+CUDA_VISIBLE_DEVICES="" .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.9 Pior valor" --stop-at "##### 2.3.9.1" --from "#### 3.5.2" --stop-at "#### 3.5.3" --save-outputs > logs/fc4b_contas.out 2>&1
+```
+
+Treino dos seis modelos da 3.5.3, só na CPU (horas; andamento em `logs/fc4c_busca.log`). Não é um uso do teste: para antes da 3.5.3.6. Grava `data/runs/fase_c/modelos/` e retoma da combinação que falta:
+
+```bash
+CUDA_VISIBLE_DEVICES="" nohup setsid .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.9 Pior valor" --stop-at "#### 2.3.10" --from "#### 2.3.12 Notas" --stop-at "##### 2.3.12.1" --from "#### 3.5.3" --stop-at "##### 3.5.3.6" --save-outputs > logs/fc4c_treino.out 2>&1 &
+```
+
+Leitura única do teste pelos seis modelos e comparações. É um uso do teste. Relê a busca do disco, refaz os retreinos para conferir, e só faz a primeira leitura com `REVIEW_TEST=1`. Grava `data/runs/fase_c/teste/` uma única vez e depois só confere:
+
+```bash
+REVIEW_TEST=1 CUDA_VISIBLE_DEVICES="" nohup setsid .venv/bin/python scripts/run_notebook.py --from "#### 2.3.1 " --stop-at "#### 2.3.8" --from "#### 2.3.9 Pior valor" --stop-at "#### 2.3.10" --from "#### 2.3.12 Notas" --stop-at "##### 2.3.12.1" --from "#### 3.5.3" --save-outputs > logs/fc4c_teste.out 2>&1 &
 ```
 
 Modo de apresentação só da 3.5.1 (cerca de 15 s). Não é um uso do teste:
