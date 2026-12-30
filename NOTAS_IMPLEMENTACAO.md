@@ -572,7 +572,7 @@ Os itens até o ensaio foram escritos antes da execução nos dados (commit `1ef
 
 ## 30/12/2026: modelos da revisão do artigo (FC4c; issue 105; DV-09)
 
-Tudo nesta entrada foi escrito antes de qualquer treino com os dados e antes da leitura do teste.
+Os itens até a medição do tempo foram escritos antes de qualquer treino com os dados e antes da leitura do teste (commit `39b9407`); os três últimos, depois.
 
 - Onde: funções e conferências com casos inventados na 2.2.22 nova; análises na 3.5.3 nova. O treino vai da 3.5.3.1 à 3.5.3.5, e a leitura do teste, da 3.5.3.6 à 3.5.3.7. A primeira leitura só acontece com `REVIEW_TEST=1`.
 - Separação do teste: a matriz ampliada e os metadados do treino são calculados só com os 15.872 pacientes do treino. Os dos 3.968 do teste são calculados na 3.5.3.6, depois de os modelos estarem congelados.
@@ -592,3 +592,6 @@ Tudo nesta entrada foi escrito antes de qualquer treino com os dados e antes da 
 - Execuções seguintes: a busca é lida do disco, os retreinos e as predições são refeitos e comparados. Do *bootstrap*, refazem-se as 100 primeiras reamostragens; as 10.000 gravadas são relidas, e as tabelas, refeitas a partir delas.
 - Ensaio: a 3.5.3 inteira rodou fora do caderno com 1.500 pacientes inventados, seis combinações pequenas e 60 reamostragens. Uma queda foi simulada no meio da busca do E2, e a retomada manteve o que já existia. Sem `REVIEW_TEST=1`, o teste não foi lido. Uma segunda execução e o modo de apresentação deram as mesmas tabelas, sem mudar nenhum dos 61 arquivos. As variáveis novas bateram com um cálculo por laços em 60 pacientes.
 - Medição do tempo em 30/12/2026, com o treino real e sem gravar nem mostrar desempenho: na dobra 1, com quatro combinações (1, 2, 3 e 5), 8 s no E1 e 207 s no E4. Pela proporção com os 170 min que os ajustes do combinado levaram na busca original, a busca do E1 leva cerca de 5 min, e a do E4, cerca de 2 h 15 min. Somando E2, E3, N1, N2 e os retreinos, o treino deve levar de 5 h a 5 h 30 min. O pico foi de 5,4 GiB. Nessa medição, passaram com os dados reais os testes de vazamento 2, 3 (treino) e 4 e a conferência das matrizes contra a busca original.
+- Execução: em 30/12/2026, só na CPU, com o código do *commit* `39b9407`, sem mudança entre as execuções. O treino levou 3 h 53 min 31 s, das 13h21 às 17h15 (log `logs/fc4c_treino.out`, 60 conferências "ok"), menos que o previsto. A leitura única do teste, o 38º uso, levou 31 min, das 17h16 às 17h46, 1.102 s deles no *bootstrap* (log `logs/fc4c_teste.out`, 69 conferências "ok"). As medidas e as reamostragens do estruturado e do combinado saíram iguais às gravadas, e os retreinos refeitos saíram iguais aos congelados.
+- Arquivos: cópia antes em `data/backups/2026-12-30_1320_fc4c_modelos/`. Nenhum dos 278 arquivos que já existiam em `data/runs/` e `data/apresentacao/` mudou de SHA-256. Os novos estão em `data/runs/fase_c/modelos/` e `data/runs/fase_c/teste/`. No caderno, só mudaram as saídas da 3.5.3.
+- Modo de apresentação completo, o 39º uso do teste: 24 s, 121 células, sem falha (log `logs/fc4c_apresentacao.out`). Foi a primeira vez que a 3.5.2 e a 3.5.3 rodaram nesse modo com os dados reais.
